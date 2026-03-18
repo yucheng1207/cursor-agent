@@ -1,0 +1,14 @@
+# Cursor Headless CLI - 将代码目录挂载到 /workspace 后执行 agent 命令
+# 使用前: cp .env.example .env 并填入 CURSOR_API_KEY
+services:
+  cursor-headless:
+    build: .
+    image: cursor-headless:latest
+    env_file: .env
+    volumes:
+      # 挂载要分析的代码目录（可改为你的项目路径）
+      - .:/workspace
+    # 默认执行一次 agent 版本检查；实际使用时覆盖 command
+    command: ["--version"]
+    stdin_open: false
+    tty: false

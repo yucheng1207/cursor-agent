@@ -1,0 +1,107 @@
+# Cursor Headless CLI（容器化）
+
+在服务器或 Docker 中运行 Cursor 的 Headless CLI，无 GUI，用于代码分析、重构、CI 等自动化任务。
+
+- 官方文档：[Headless CLI](https://cursor.com/docs/cli/headless)
+- API Key：[Cursor Dashboard → Cloud Agents → User API Keys](https://cursor.com/dashboard?tab=cloud-agents)
+
+---
+
+## 快速开始
+
+### 1. 配置 API Key
+
+```bash
+cp .env.example .env
+# 编辑 .env，填入 CURSOR_API_KEY
+```
+
+### 2. 构建镜像
+
+本机可用 Podman、远程可用 Docker，命令一致（把 `docker` 换成 `podman` 即可）：
+
+```bash
+docker compose build
+# 或本机使用 Podman 时：
+podman compose build
+```
+
+### 3. 运行示例
+
+**仅检查版本（验证安装）：**
+
+```bash
+docker compose run --rm cursor-headless --version
+```
+
+**非交互执行一条指令（只读，输出到终端）：**
+
+```bash
+docker compose run --rm cursor-headless -p --trust --mode ask "What does this project do?"
+```
+
+**非交互并允许改文件（例如写 summary.txt）：**
+
+```bash
+docker compose run --rm cursor-headless -p --trust --force "Review this codebase and write a short summary to summary.txt"
+```
+
+---
+
+## 使用方式
+
+### 通过 docker compose（推荐）
+
+当前目录会挂载到容器内 `/workspace`，在项目根下执行：
+
+```bash
+# 只读分析（--trust 表示信任工作区，非交互时必需）
+docker compose run --rm cursor-headless -p --trust --mode ask "你的问题或任务"
+
+# 允许修改文件（脚本/自动化时用）
+docker compose run --rm cursor-headless -p --trust --force "你的任务，例如：Refactor src/foo.js"
+```
+
+### 便捷脚本 `run-headless.sh`
+
+```bash
+chmod +x run-headless.sh   # 首次使用
+./run-headless.sh "你的问题或任务"                    # 只读
+CURSOR_FORCE=1 ./run-headless.sh "修改代码的任务"    # 允许改文件
+```
+
+脚本会自动加载 `.env` 中的 `CURSOR_API_KEY`；**本机**若已安装 Podman 会优先用 `podman compose`，否则用 `docker compose`，远程部署直接使用 `docker compose` 即可。
+
+### 通过 docker run
+
+```bash
+docker run --rm -e CURSOR_API_KEY="$CURSOR_API_KEY" \
+  -v "$(pwd)/你的项目:/workspace" \
+  cursor-headless:latest -p --force "你的 prompt"
+```
+
+### 常用参数
+
+| 参数 | 说明 |
+|------|------|
+| `-p` / `--print` | 非交互模式，输出到 stdout |
+| `--force` / `--yolo` | 允许直接修改文件 |
+| `--mode ask` | 只读，不编辑文件 |
+| `--output-format text` | 纯文本（默认） |
+| `--output-format json` | 结构化 JSON |
+
+---
+
+## 规则与上下文
+
+- 项目根目录的 `AGENTS.md`、`CLAUDE.md` 会被自动作为规则。
+- `.cursor/rules` 下的规则会按配置加载。
+- 确保要分析的代码在挂载的目录内（默认即本仓库根目录）。
+
+---
+
+## 安全与合规
+
+- 不要将 `CURSOR_API_KEY` 写进 Dockerfile 或代码库；仅通过 `.env` 或 CI secrets 注入。
+- 请求会发往 Cursor 云端，请确认网络与公司策略允许。
+- 使用按 Cursor 计费规则，详见 Dashboard。
