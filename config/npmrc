@@ -1,0 +1,2 @@
+registry=https://artifactory.release.ctripcorp.com/artifactory/api/npm/trip-npm-prod/
+strict-ssl=false

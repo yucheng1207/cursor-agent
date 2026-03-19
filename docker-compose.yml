@@ -1,14 +1,51 @@
-# Cursor Headless CLI - 将代码目录挂载到 /workspace 后执行 agent 命令
-# 使用前: cp .env.example .env 并填入 CURSOR_API_KEY
+# Cursor Headless CLI - 企业增强版
+# 支持: 飞书集成、内部镜像源、企业代理、日志管理
+#
+# 使用前:
+#   1. cp .env.example .env
+#   2. 编辑 .env 填入 CURSOR_API_KEY（必需）和可选的飞书配置
+#   3. docker-compose run --rm cursor-headless "your prompt"
+
 services:
   cursor-headless:
     build: .
     image: cursor-headless:latest
+
+    # 加载所有环境变量（从 .env 文件）
     env_file: .env
+
+    # 显式环境变量（可覆盖 .env）
+    environment:
+      # 日志级别（可选：debug/info/warn/error）
+      - LOG_LEVEL=info
+      # Node.js 生产环境
+      - NODE_ENV=production
+
+    # 卷挂载
     volumes:
-      # 挂载要分析的代码目录（可改为你的项目路径）
+      # 主工作目录：要分析的代码（默认当前目录）
       - .:/workspace
-    # 默认执行一次 agent 版本检查；实际使用时覆盖 command
+      # 日志目录（可选）
+      - ./.logs:/workspace/.logs
+      # 缓存目录（可选，提升性能）
+      - cursor-cache:/root/.cache
+
+    # 默认命令：版本检查；实际使用时通过 run-headless.sh 或手动覆盖
     command: ["--version"]
+
+    # 非交互模式（脚本环境）
     stdin_open: false
     tty: false
+
+    # 健康检查（可选，用于 --daemon 模式）
+    # healthcheck:
+    #   test: ["CMD", "agent", "--version"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 3
+
+# 命名卷（用于跨容器共享缓存）
+volumes:
+  cursor-cache:
+    driver: local
+

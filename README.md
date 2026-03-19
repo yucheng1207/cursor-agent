@@ -100,6 +100,30 @@ docker run --rm -e CURSOR_API_KEY="$CURSOR_API_KEY" \
 
 ---
 
+## 企业功能迁移与文档
+
+本项目支持从 `agent` 项目（OpenCode）迁移企业级功能。详见 [`docs/`](./docs/) 目录：
+
+### 📚 文档导航
+
+| 文档 | 用途 |
+|------|------|
+| [`docs/migration/`](./docs/migration/) | 迁移指南 - OpenCode 容器化功能迁移策略 |
+| [`docs/migration/MIGRATION.md`](./docs/migration/MIGRATION.md) | 完整迁移方案（方案 A/B）、检查清单、FAQ |
+| [`docs/migration/MIGRATION-OVERVIEW.md`](./docs/migration/MIGRATION-OVERVIEW.md) | 迁移文档导航和快速参考 |
+| [`docs/feishu/`](./docs/feishu/) | 飞书集成指南 |
+| [`docs/feishu/FEISHU-INTEGRATION.md`](./docs/feishu/FEISHU-INTEGRATION.md) | 飞书集成完整指南（快速开始、配置详解、使用示例） |
+| [`docs/feishu/FEISHU-INTEGRATION-SUMMARY.md`](./docs/feishu/FEISHU-INTEGRATION-SUMMARY.md) | 飞书集成完成总结（文件检查清单、安全措施、性能指标） |
+
+### 快速导航
+
+- **首次使用**：[快速开始](#快速开始) (本页)
+- **了解迁移方案**：[`docs/migration/MIGRATION-OVERVIEW.md`](./docs/migration/MIGRATION-OVERVIEW.md)
+- **实施迁移**：[`docs/migration/MIGRATION.md`](./docs/migration/MIGRATION.md)
+- **飞书集成**：[`docs/feishu/FEISHU-INTEGRATION.md`](./docs/feishu/FEISHU-INTEGRATION.md)
+
+---
+
 ## 安全与合规
 
 - 不要将 `CURSOR_API_KEY` 写进 Dockerfile 或代码库；仅通过 `.env` 或 CI secrets 注入。
