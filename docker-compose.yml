@@ -44,6 +44,33 @@ services:
     #   timeout: 10s
     #   retries: 3
 
+  # 飞书 Bot 服务（使用 cursor-feishu npm 包）
+  feishu-bot:
+    build: .
+    image: cursor-headless:latest
+
+    # 加载环境变量
+    env_file: .env
+
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+
+    # 卷挂载
+    volumes:
+      - .:/workspace
+      - ./.logs:/workspace/.logs
+
+    # 启动 Node.js 应用
+    command: ["node", "app.js"]
+
+    # 让容器保持运行
+    stdin_open: true
+    tty: false
+
+    # 重启策略
+    restart: unless-stopped
+
 # 命名卷（用于跨容器共享缓存）
 volumes:
   cursor-cache:

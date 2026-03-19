@@ -1,0 +1,18 @@
+{
+  "name": "cursor-agent-feishu",
+  "version": "1.0.0",
+  "description": "Cursor Agent with Feishu integration",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js"
+  },
+  "dependencies": {
+    "cursor-feishu": "^1.0.3"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

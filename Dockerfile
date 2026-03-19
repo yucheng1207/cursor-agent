@@ -34,18 +34,20 @@ COPY config/plugins/ /root/.config/cursor/plugins/
 RUN mkdir -p /root/.config/cursor/plugins && \
     chmod -R 755 /root/.config/cursor
 
-# ---- 6. OpenCode 配置文件（可选参考） ----
-COPY config/opencode.json /root/.config/opencode/opencode.json 2>/dev/null || true
-
-# ---- 7. 官方 Cursor 安装 ----
+# ---- 6. 官方 Cursor 安装 ----
 RUN curl https://cursor.com/install -fsS | bash
 ENV PATH="/root/.local/bin:${PATH}"
 
-# ---- 8. 工作目录与日志 ----
+# ---- 6.5. npm 依赖安装（cursor-feishu） ----
+WORKDIR /workspace
+COPY package.json package-lock.json* ./
+RUN npm ci --only=production 2>/dev/null || npm install --only=production
+
+# ---- 7. 工作目录与日志 ----
 WORKDIR /workspace
 RUN mkdir -p /workspace/.logs && chmod 777 /workspace/.logs
 
-# ---- 9. 运行时环境变量 ----
+# ---- 8. 运行时环境变量 ----
 # 这些会在启动时通过 docker-compose env_file 或 -e 注入
 ENV DEBUG_FEISHU="" \
     LOG_LEVEL="info" \
