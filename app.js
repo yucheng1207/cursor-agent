@@ -4,12 +4,17 @@
  */
 
 import { createFeishuService } from 'cursor-feishu'
+import { exec } from 'child_process'
+import { promisify } from 'util'
+
+const execAsync = promisify(exec)
 
 // 从环境变量读取配置
 const config = {
   appId: process.env.FEISHU_APP_ID,
   appSecret: process.env.FEISHU_APP_SECRET,
   cursorApiKey: process.env.CURSOR_API_KEY,
+  timeout: parseInt(process.env.CURSOR_TIMEOUT || '300000', 10), // 默认 5 分钟
 }
 
 // 验证必需的配置
@@ -19,14 +24,56 @@ if (!config.appId || !config.appSecret) {
 }
 
 if (!config.cursorApiKey) {
-  console.error('⚠️  警告：缺少 CURSOR_API_KEY 环境变量，某些功能可能不可用')
+  console.error('❌ 错误：缺少 CURSOR_API_KEY 环境变量')
+  process.exit(1)
 }
 
 console.log('🚀 启动 Cursor Agent with Feishu 集成...')
 
 /**
+ * 调用 Cursor Headless CLI 处理消息
+ */
+async function callCursor(prompt) {
+  console.log(`⚙️  调用 Cursor: ${prompt.substring(0, 100)}...`)
+
+  try {
+    const env = {
+      ...process.env,
+      CURSOR_API_KEY: config.cursorApiKey,
+    }
+
+    const { stdout, stderr } = await execAsync(
+      `agent --trust "${prompt.replace(/"/g, '\\"')}"`,
+      {
+        env,
+        timeout: config.timeout,
+        maxBuffer: 10 * 1024 * 1024, // 10MB 缓冲区
+      }
+    )
+
+    if (stderr) {
+      console.warn('⚠️  Cursor 警告:', stderr.substring(0, 200))
+    }
+
+    return stdout.trim()
+  } catch (error) {
+    if (error.killed) {
+      throw new Error(`Cursor 执行超时（${config.timeout / 1000}秒）`)
+    }
+    throw new Error(`Cursor 执行失败: ${error.message}`)
+  }
+}
+
+/**
+ * 截断长消息
+ */
+function truncateMessage(text, maxLength = 2000) {
+  if (text.length <= maxLength) return text
+  return text.substring(0, maxLength) + `\n\n... (已截断，共 ${text.length} 字符)`
+}
+
+/**
  * 消息处理器
- * 这里可以集成 Cursor API 来处理飞书消息
  */
 async function handleMessage(msg) {
   console.log(`📨 收到消息:`)
@@ -40,17 +87,31 @@ async function handleMessage(msg) {
     return
   }
 
-  try {
-    // TODO: 这里集成 Cursor Headless CLI 来处理用户的请求
-    // 示例:
-    const response = `我收到了你的消息: "${msg.content}"\n\n稍后会通过 Cursor 处理并回复。`
+  const sender = await global.service.getSender()
 
-    // 发送回复
-    const sender = await service.getSender()
+  try {
+    // 发送处理中的提示
+    await sender.sendText(msg.chatId, '⏳ 正在处理中...')
+
+    // 调用 Cursor 处理用户的请求
+    const result = await callCursor(msg.content)
+
+    // 截断长输出
+    const response = truncateMessage(result)
+
+    // 发送结果
     await sender.sendText(msg.chatId, response)
     console.log(`✅ 已回复到 ${msg.chatId}`)
   } catch (error) {
     console.error('❌ 处理消息失败:', error.message)
+
+    // 发送错误消息到飞书
+    const errorMsg = `❌ 错误: ${error.message}`
+    try {
+      await sender.sendText(msg.chatId, errorMsg)
+    } catch (sendError) {
+      console.error('❌ 发送错误消息失败:', sendError.message)
+    }
   }
 }
 
@@ -60,7 +121,7 @@ async function handleMessage(msg) {
 async function handleBotAdded(chatId) {
   console.log(`✨ Bot 已加入群聊: ${chatId}`)
   try {
-    const sender = await service.getSender()
+    const sender = await global.service.getSender()
     await sender.sendText(chatId, '👋 Hi，我是 Cursor Agent Bot！有任何问题可以 @我')
   } catch (error) {
     console.error('❌ 发送欢迎消息失败:', error.message)
