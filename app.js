@@ -6,6 +6,10 @@
 import { createFeishuService } from 'cursor-feishu'
 import { exec } from 'child_process'
 import { promisify } from 'util'
+import { config as dotenvConfig } from 'dotenv'
+
+// 加载 .env 文件
+dotenvConfig()
 
 const execAsync = promisify(exec)
 
