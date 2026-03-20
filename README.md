@@ -17,10 +17,10 @@ cp .env.example .env
 # 编辑 .env，填入：CURSOR_API_KEY、FEISHU_APP_ID、FEISHU_APP_SECRET
 # 可选：FEISHU_TRANSPORT=ws（长连接，无需公网 Webhook；飞书选「使用长连接接收事件」）
 
-# 2. 安装依赖（cursor-feishu 从 npm 安装，需 >=1.1.0 才有 WS/HTTP 双模式）
+# 2. 安装依赖（feishu-agent-bridge 从 npm，须已发布 ≥1.2.0；见下方说明）
 npm install
 
-# 3. 构建并启动（只起 feishu-bot，一个容器）
+# 3. 构建并启动（只起 feishu-bot；构建 context 为 cursor-agent 目录）
 docker compose build
 docker compose up -d feishu-bot
 
@@ -31,6 +31,8 @@ docker compose up -d feishu-bot
 ```
 
 之后在飞书中 @ 机器人发消息，即由 Cursor 处理并回复。查看日志：`docker compose logs -f feishu-bot`。
+
+> **依赖 npm**：`feishu-agent-bridge` 需已发布到 npm（当前 `package.json` 为 `^1.2.0`）。请先在 [`feishu-agent-bridge`](https://github.com/yucheng1207/feishu-agent-bridge) 仓库执行 `npm publish`，再在本目录 `npm install`。若发布后 `npm ci` 报 integrity 不匹配，在本目录重新执行一次 `npm install` 以更新 `package-lock.json`。
 
 ---
 
@@ -141,7 +143,7 @@ docker run --rm -e CURSOR_API_KEY="$CURSOR_API_KEY" \
 | [`docs/feishu/`](./docs/feishu/) | 飞书集成指南 |
 | [`docs/feishu/FEISHU-INTEGRATION.md`](./docs/feishu/FEISHU-INTEGRATION.md) | 飞书集成完整指南（快速开始、配置详解、使用示例） |
 | [`docs/feishu/FEISHU-INTEGRATION-SUMMARY.md`](./docs/feishu/FEISHU-INTEGRATION-SUMMARY.md) | 飞书集成完成总结（文件检查清单、安全措施、性能指标） |
-| [`docs/feishu/FEISHU_NODEJS_INTEGRATION.md`](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md) | cursor-feishu npm 包 Node.js 集成指南（WS/HTTP、与 Python 版对比） |
+| [`docs/feishu/FEISHU_NODEJS_INTEGRATION.md`](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md) | feishu-agent-bridge npm 包 Node.js 集成指南（WS/HTTP、与 Python 版对比） |
 
 > 文档放置约定：除根目录 `README.md` 外，**新增文档请放在 `docs/`**（见 [`docs/README.md`](./docs/README.md)）。
 
@@ -151,7 +153,7 @@ docker run --rm -e CURSOR_API_KEY="$CURSOR_API_KEY" \
 - **了解迁移方案**：[`docs/migration/MIGRATION-OVERVIEW.md`](./docs/migration/MIGRATION-OVERVIEW.md)
 - **实施迁移**：[`docs/migration/MIGRATION.md`](./docs/migration/MIGRATION.md)
 - **飞书集成**：[`docs/feishu/FEISHU-INTEGRATION.md`](./docs/feishu/FEISHU-INTEGRATION.md)
-- **Node.js + cursor-feishu**：[`docs/feishu/FEISHU_NODEJS_INTEGRATION.md`](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md)
+- **Node.js + feishu-agent-bridge**：[`docs/feishu/FEISHU_NODEJS_INTEGRATION.md`](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md)
 
 ---
 

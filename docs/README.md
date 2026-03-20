@@ -4,7 +4,7 @@
 
 | 子目录 | 用途 |
 |--------|------|
-| `docs/feishu/` | 飞书集成、Bot、cursor-feishu 相关 |
+| `docs/feishu/` | 飞书集成、Bot、feishu-agent-bridge 相关 |
 | `docs/migration/` | OpenCode / agent 迁移相关 |
 | 其他主题 | 可按需新建子目录（如 `docs/ops/`） |
 

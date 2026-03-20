@@ -1,6 +1,6 @@
-# Cursor Agent + cursor-feishu Node.js 集成指南
+# Cursor Agent + feishu-agent-bridge Node.js 集成指南
 
-这是使用 cursor-feishu npm 包的 Node.js 实现，相比 Python 版本提供更好的类型安全和现代化的架构。
+这是使用 feishu-agent-bridge npm 包的 Node.js 实现，相比 Python 版本提供更好的类型安全和现代化的架构。
 
 ## 功能特性
 
@@ -63,7 +63,7 @@ cursor-agent/
 ├── docker-compose.yml        # 服务编排
 ├── .env.example              # 环境变量模板
 └── docs/feishu/
-    └── FEISHU_NODEJS_INTEGRATION.md  # 本文档（cursor-feishu Node.js 集成）
+    └── FEISHU_NODEJS_INTEGRATION.md  # 本文档（feishu-agent-bridge Node.js 集成）
 ```
 
 ## 消息处理流程
@@ -71,7 +71,7 @@ cursor-agent/
 ```
 飞书消息
   ↓
-WebSocket 连接 (cursor-feishu)
+WebSocket 连接 (feishu-agent-bridge)
   ↓
 onMessage 回调
   ↓
@@ -98,7 +98,7 @@ onMessage 回调
 - `FEISHU_APP_ID` - 飞书应用 ID
 - `FEISHU_APP_SECRET` - 飞书应用密钥
 
-### 传输模式（cursor-feishu ≥ 1.1.0）
+### 传输模式（feishu-agent-bridge ≥ 1.2.0）
 - `FEISHU_TRANSPORT` — `http`（默认，Webhook + 公网/ngrok）| `ws`（长连接，飞书选「使用长连接接收事件」）| `both`（双开，勿重复订阅同一事件）
 
 ### 可选
@@ -154,9 +154,9 @@ async function handleMessage(msg) {
 ### 问题 2：Docker 构建失败
 
 ```
-npm install 失败
-原因：网络问题或内部镜像源不可用
-解决：检查网络或使用 --no-cache 重新构建
+npm install / npm ci 失败
+原因：`feishu-agent-bridge` 尚未发布到 npm，或 package-lock 与 registry 上 tarball 的 integrity 不一致
+解决：在 feishu-agent-bridge 仓库执行 `npm publish` 后，于 cursor-agent 目录执行 `npm install` 更新 lock；检查网络/内部镜像源；可加 `--no-cache` 重试构建
 ```
 
 ### 问题 3：消息未收到
@@ -175,7 +175,7 @@ npm install 失败
 
 ## 相关文档
 
-- [cursor-feishu npm 包](https://www.npmjs.com/package/cursor-feishu)
+- [feishu-agent-bridge npm 包](https://www.npmjs.com/package/feishu-agent-bridge)
 - [飞书开发文档](https://open.feishu.cn)
 - [Cursor Headless CLI](https://cursor.com/docs/cli/headless)
 
@@ -185,5 +185,5 @@ npm install 失败
 
 ---
 
-**最后更新**: 2026-03-19
-**版本**: 1.0.3
+**最后更新**: 2026-03-20
+**版本**: 1.1.0

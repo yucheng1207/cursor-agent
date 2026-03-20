@@ -1,6 +1,6 @@
 /**
  * Cursor Agent with Feishu Integration
- * 使用 cursor-feishu 通过飞书与 Cursor Headless CLI 交互
+ * 使用 feishu-agent-bridge（通用飞书桥接）连接飞书与 Cursor Headless CLI
  *
  * 架构（由 FEISHU_TRANSPORT 控制）:
  * - http: 飞书 HTTP Webhook → Express → Cursor → 回复
@@ -8,7 +8,7 @@
  * - both: 同时启用 WS + HTTP（飞书勿对同一事件重复订阅）
  */
 
-import { createFeishuService } from 'cursor-feishu'
+import { createFeishuService } from 'feishu-agent-bridge'
 import { exec } from 'child_process'
 import { promisify } from 'util'
 import { config as dotenvConfig } from 'dotenv'

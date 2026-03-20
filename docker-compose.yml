@@ -1,5 +1,6 @@
 # Cursor Headless CLI - 企业增强版
 # 支持: 飞书集成、内部镜像源、企业代理、日志管理
+# feishu-agent-bridge 从 npm 安装，构建 context 为 cursor-agent 目录。
 #
 # 【一个镜像、两种用法】两处 service 共用同一镜像 cursor-headless:latest：
 #   - feishu-bot：常驻进程，接收飞书 Webhook，内部调 Cursor CLI。仅部署飞书时只起这个即可。

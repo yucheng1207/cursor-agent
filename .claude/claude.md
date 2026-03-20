@@ -27,7 +27,7 @@ This file provides guidance to Claude Code when working with this `cursor-agent`
 | `docs/migration/MIGRATION.md` | **[重要]** OpenCode 功能迁移指南 |
 | `docs/migration/MIGRATION-OVERVIEW.md` | 迁移文档导航和快速参考 |
 | `docs/feishu/FEISHU-INTEGRATION.md` | 飞书集成使用指南 |
-| `docs/feishu/FEISHU_NODEJS_INTEGRATION.md` | cursor-feishu npm / Node.js 集成（WS、环境变量） |
+| `docs/feishu/FEISHU_NODEJS_INTEGRATION.md` | feishu-agent-bridge npm / Node.js 集成（WS、环境变量） |
 | `docs/README.md` | 文档目录约定（新增 `.md` 放 `docs/`，勿堆根目录） |
 | `docs/INDEX.md` | 文档中心（所有文档导航）⭐ |
 | `.env.example` | 环境变量模板 |
@@ -377,7 +377,7 @@ DOCKER_BUILDKIT=1 docker build .
 - `docs/migration/MIGRATION.md`：完整迁移指南（**必读**）
 - `docs/migration/MIGRATION-OVERVIEW.md`：迁移概况和快速参考
 - `docs/feishu/FEISHU-INTEGRATION.md`：飞书集成使用指南
-- `docs/feishu/FEISHU_NODEJS_INTEGRATION.md`：cursor-feishu npm / Node 集成
+- `docs/feishu/FEISHU_NODEJS_INTEGRATION.md`：feishu-agent-bridge npm / Node 集成
 - `docs/feishu/FEISHU-INTEGRATION-SUMMARY.md`：飞书集成完成总结
 - `docs/README.md`：文档放置约定（新增文档勿放根目录）
 - `README.md`：用户文档

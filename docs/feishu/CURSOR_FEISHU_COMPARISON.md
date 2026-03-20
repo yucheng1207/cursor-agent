@@ -1,21 +1,21 @@
-# cursor-feishu 包与飞书集成方案总结
+# feishu-agent-bridge 包与飞书集成方案总结
 
 **更新时间**：2026-03-19
-**新增内容**：cursor-feishu npm 包创建完成
+**新增内容**：feishu-agent-bridge npm 包创建完成
 
 ---
 
-## 🎯 新动态：cursor-feishu npm 包已创建
+## 🎯 新动态：feishu-agent-bridge npm 包已创建
 
-我们为 cursor-agent 创建了一个独立的 npm 包 **cursor-feishu**，用于与飞书进行集成。
+我们为 cursor-agent 创建了一个独立的 npm 包 **feishu-agent-bridge**，用于与飞书进行集成。
 
 ### 包位置
 
-**GitHub**: https://github.com/yucheng1207/cursor-feishu
+**GitHub**: https://github.com/yucheng1207/feishu-agent-bridge
 
 **本地**:
 ```
-/Users/zhang/Code/Trip/ai-project/cursor-feishu/
+/Users/zhang/Code/Trip/ai-project/feishu-agent-bridge/
 ```
 
 ### 核心功能
@@ -29,7 +29,7 @@
 ### 核心 API
 
 ```typescript
-import { createFeishuService } from 'cursor-feishu'
+import { createFeishuService } from 'feishu-agent-bridge'
 
 const service = await createFeishuService({
   onMessage: async (msg) => {
@@ -50,7 +50,7 @@ await service.run()
 | 方案 | 技术栈 | 状态 | 推荐度 | 说明 |
 |------|--------|------|--------|------|
 | **feishu-bot.py** | Python + Flask | ✅ 现成 | ⭐⭐⭐⭐⭐ | 推荐现在使用，改动最少 |
-| **cursor-feishu** | TypeScript/Node.js | 🆕 新增 | ⭐⭐⭐⭐ | 推荐未来迁移，现代架构 |
+| **feishu-agent-bridge** | TypeScript/Node.js | 🆕 新增 | ⭐⭐⭐⭐ | 推荐未来迁移，现代架构 |
 | 单一容器多进程 | Python + Node.js | ❌ 不推荐 | ⭐ | 违反容器设计原则 |
 
 ---
@@ -71,9 +71,9 @@ bash start-feishu-bot.sh
 
 ### 未来（可选迁移）
 
-迁移到 **cursor-feishu**：
+迁移到 **feishu-agent-bridge**：
 ```bash
-npm install cursor-feishu
+npm install feishu-agent-bridge
 # 创建 app.ts 或 app.js 使用
 ```
 
@@ -100,7 +100,7 @@ npm install cursor-feishu
 │       ├── FEISHU-INTEGRATION.md
 │       └── FEISHU-INTEGRATION-SUMMARY.md
 │
-├── cursor-feishu/             ← 🆕 新增 npm 包
+├── feishu-agent-bridge/             ← 🆕 新增 npm 包
 │   ├── src/
 │   │   ├── index.ts           # 主入口
 │   │   ├── types.ts           # 类型定义
@@ -124,12 +124,12 @@ npm install cursor-feishu
 - ✅ 使用 feishu-bot.py（现成可用）
 
 ### Phase 2：1-3 个月内（可选）
-- 📦 熟悉 cursor-feishu npm 包
+- 📦 熟悉 feishu-agent-bridge npm 包
 - 🧪 在非生产环境测试
 - 📚 阅读文档和集成指南
 
 ### Phase 3：3-6 个月（可选）
-- 🔄 从 feishu-bot.py 迁移到 cursor-feishu
+- 🔄 从 feishu-bot.py 迁移到 feishu-agent-bridge
 - ✅ 切换生产流量
 - 🗑️ 删除 feishu-bot.py（如无需要）
 
@@ -151,13 +151,13 @@ npm install cursor-feishu
 │  └─ 选 feishu-bot.py ✅
 │
 ├─ 我是 TypeScript/Node.js 开发者？
-│  └─ 选 cursor-feishu 🆕
+│  └─ 选 feishu-agent-bridge 🆕
 │
 ├─ 我需要类型安全？
-│  └─ 选 cursor-feishu 🆕
+│  └─ 选 feishu-agent-bridge 🆕
 │
 ├─ 我需要独立维护的 npm 包？
-│  └─ 选 cursor-feishu 🆕
+│  └─ 选 feishu-agent-bridge 🆕
 │
 └─ 我需要现成可用的解决方案？
    └─ 选 feishu-bot.py ✅
@@ -173,11 +173,10 @@ npm install cursor-feishu
 - 🚀 `start-feishu-bot.sh` — 启动脚本
 - 📝 `docs/feishu/FEISHU-INTEGRATION.md` — 集成详情
 
-### cursor-feishu
+### feishu-agent-bridge
 
-- 📖 `cursor-feishu/README.md` — API 参考
-- 🔗 `cursor-feishu/INTEGRATION.md` — cursor-agent 集成指南
-- 📊 `cursor-feishu/CURSOR_FEISHU_SUMMARY.md` — 项目总结
+- 📖 `feishu-agent-bridge/README.md` — API 参考 + 集成示例
+- 🚀 `feishu-agent-bridge/RELEASING.md` — npm 发布流程
 
 ### 概览
 
@@ -198,7 +197,7 @@ def run_cursor_task(prompt, user_id):
     pass
 ```
 
-**cursor-feishu**
+**feishu-agent-bridge**
 ```typescript
 const service = await createFeishuService({
   onMessage: async (msg) => {
@@ -225,13 +224,13 @@ const service = await createFeishuService({
 bash start-feishu-bot.sh
 ```
 
-**cursor-feishu**
+**feishu-agent-bridge**
 ```bash
-# 作为 npm 包安装
-npm install github:yucheng1207/cursor-feishu
+# 作为 npm 包安装（推荐）
+npm install feishu-agent-bridge
 
-# 或从本地路径（开发时）
-npm install ../cursor-feishu
+# 如需指定源码安装（可选）
+npm install github:yucheng1207/feishu-agent-bridge
 ```
 
 ### 环境变量
@@ -247,12 +246,12 @@ CURSOR_API_KEY=sk_xxx
 
 ## 🎓 学习资源
 
-### cursor-feishu 包
+### feishu-agent-bridge 包
 
-1. **快速开始** → `cursor-feishu/README.md` 前 100 行
-2. **API 参考** → `cursor-feishu/README.md` 完整文档
-3. **集成示例** → `cursor-feishu/INTEGRATION.md`
-4. **类型定义** → `cursor-feishu/src/types.ts`
+1. **快速开始** → `feishu-agent-bridge/README.md` 前 100 行
+2. **API 参考** → `feishu-agent-bridge/README.md` 完整文档
+3. **发布流程** → `feishu-agent-bridge/RELEASING.md`
+4. **类型定义** → `feishu-agent-bridge/src/types.ts`
 
 ### feishu-bot.py
 
@@ -265,7 +264,7 @@ CURSOR_API_KEY=sk_xxx
 
 ## 🔐 安全对比
 
-| 安全方面 | feishu-bot.py | cursor-feishu |
+| 安全方面 | feishu-bot.py | feishu-agent-bridge |
 |---------|--------------|---------------|
 | 密钥管理 | ✅ 支持 env vars | ✅ 支持 env vars |
 | 配置验证 | ✅ 基础验证 | ✅ Zod 验证 |
@@ -276,7 +275,7 @@ CURSOR_API_KEY=sk_xxx
 
 ## 📞 常见问题
 
-### Q: 我应该现在迁移到 cursor-feishu 吗？
+### Q: 我应该现在迁移到 feishu-agent-bridge 吗？
 
 **A**: 不必要。使用 feishu-bot.py，它完全可用且改动最少。
 
@@ -288,7 +287,7 @@ CURSOR_API_KEY=sk_xxx
 
 **A**: 相对简单，约 1-2 小时完成测试。
 
-### Q: 我能从 cursor-feishu 获得什么？
+### Q: 我能从 feishu-agent-bridge 获得什么？
 
 **A**: 类型安全、更优雅的 API、独立 npm 包维护。
 
@@ -302,7 +301,7 @@ CURSOR_API_KEY=sk_xxx
 
 ```
 现在 ✅                     未来 🚀
-├─ feishu-bot.py ────────→ cursor-feishu
+├─ feishu-bot.py ────────→ feishu-agent-bridge
 │  完全可用              现代架构
 │  改动最少              类型安全
 │  继续使用              独立包
@@ -310,7 +309,7 @@ CURSOR_API_KEY=sk_xxx
 
 **结论**：
 - **现在**：继续使用 `feishu-bot.py`（无需改动）
-- **未来**：可选迁移到 `cursor-feishu`（更好的架构）
+- **未来**：可选迁移到 `feishu-agent-bridge`（更好的架构）
 - **选择权**：始终在你手中
 
 ---
