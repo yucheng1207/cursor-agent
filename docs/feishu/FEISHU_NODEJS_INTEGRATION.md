@@ -62,7 +62,8 @@ cursor-agent/
 ├── Dockerfile                # Docker 镜像
 ├── docker-compose.yml        # 服务编排
 ├── .env.example              # 环境变量模板
-└── FEISHU_NODEJS_INTEGRATION.md  # 本文档
+└── docs/feishu/
+    └── FEISHU_NODEJS_INTEGRATION.md  # 本文档（cursor-feishu Node.js 集成）
 ```
 
 ## 消息处理流程
@@ -96,6 +97,9 @@ onMessage 回调
 ### 必需
 - `FEISHU_APP_ID` - 飞书应用 ID
 - `FEISHU_APP_SECRET` - 飞书应用密钥
+
+### 传输模式（cursor-feishu ≥ 1.1.0）
+- `FEISHU_TRANSPORT` — `http`（默认，Webhook + 公网/ngrok）| `ws`（长连接，飞书选「使用长连接接收事件」）| `both`（双开，勿重复订阅同一事件）
 
 ### 可选
 - `CURSOR_API_KEY` - Cursor API 密钥（用于集成 Cursor 功能）

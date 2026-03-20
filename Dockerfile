@@ -1,6 +1,10 @@
 # Cursor Headless CLI - 企业增强版
 # 集成: OpenCode 飞书插件、内部镜像源、企业工具链
 # 文档: https://cursor.com/docs/cli/headless
+#
+# 构建上下文为 cursor-agent 目录：
+#   docker compose build
+#   docker build -t cursor-headless:latest .
 
 FROM ubuntu:22.04
 
@@ -38,10 +42,10 @@ RUN mkdir -p /root/.config/cursor/plugins && \
 RUN curl https://cursor.com/install -fsS | bash
 ENV PATH="/root/.local/bin:${PATH}"
 
-# ---- 6.5. npm 依赖安装（cursor-feishu） ----
+# ---- 6.5. npm 依赖（cursor-feishu 从 npm 安装，见 package.json 版本） ----
 WORKDIR /workspace
 COPY package.json package-lock.json* ./
-RUN npm ci --only=production 2>/dev/null || npm install --only=production
+RUN npm ci --omit=dev 2>/dev/null || npm install --omit=dev
 
 # ---- 7. 工作目录与日志 ----
 WORKDIR /workspace
@@ -52,5 +56,8 @@ RUN mkdir -p /workspace/.logs && chmod 777 /workspace/.logs
 ENV DEBUG_FEISHU="" \
     LOG_LEVEL="info" \
     NODE_ENV="production"
+
+# feishu-bot 服务通过 node app.js 监听 8080，供飞书 Webhook 回调
+EXPOSE 8080
 
 ENTRYPOINT ["agent"]

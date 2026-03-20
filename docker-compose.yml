@@ -1,13 +1,22 @@
 # Cursor Headless CLI - 企业增强版
 # 支持: 飞书集成、内部镜像源、企业代理、日志管理
 #
+# 【一个镜像、两种用法】两处 service 共用同一镜像 cursor-headless:latest：
+#   - feishu-bot：常驻进程，接收飞书 Webhook，内部调 Cursor CLI。仅部署飞书时只起这个即可。
+#   - cursor-headless：短任务，用于 CI/脚本里执行单次 agent 命令（如 run-headless.sh）。
+#
 # 使用前:
 #   1. cp .env.example .env
-#   2. 编辑 .env 填入 CURSOR_API_KEY（必需）和可选的飞书配置
-#   3. docker-compose run --rm cursor-headless "your prompt"
+#   2. 编辑 .env 填入 CURSOR_API_KEY（必需）和飞书配置（FEISHU_APP_ID/SECRET）
+#
+# 仅要飞书通信: docker compose up -d feishu-bot
+# 单次执行任务: docker compose run --rm cursor-headless "your prompt"
 
 services:
+  # 短任务模式：不常驻，用于 run-headless.sh 或 CI 中执行 agent（带 profile，默认 up 不启动）
   cursor-headless:
+    profiles:
+      - cli
     build: .
     image: cursor-headless:latest
 
@@ -44,31 +53,34 @@ services:
     #   timeout: 10s
     #   retries: 3
 
-  # 飞书 Bot 服务（使用 cursor-feishu npm 包）
+  # 飞书常驻服务：一个容器搞定。飞书请求 → 8080 → app.js → Cursor CLI → 回复飞书
   feishu-bot:
     build: .
     image: cursor-headless:latest
 
-    # 加载环境变量
+    # 加载环境变量（需 .env 中配置 FEISHU_APP_ID、FEISHU_APP_SECRET、CURSOR_API_KEY）
     env_file: .env
 
     environment:
       - NODE_ENV=production
       - LOG_LEVEL=info
 
-    # 卷挂载
+    # 暴露 Webhook 端口，供飞书回调；飞书后台配置请求 URL: http://<本机IP或域名>:8080/webhook/feishu
+    ports:
+      - "8080:8080"
+
+    # 卷挂载（当前目录挂载为 /workspace，提供 app.js 与 Cursor 工作目录）
     volumes:
       - .:/workspace
       - ./.logs:/workspace/.logs
 
-    # 启动 Node.js 应用
-    command: ["node", "app.js"]
+    # 覆盖镜像 ENTRYPOINT（镜像是 agent），直接运行 node，否则会变成 agent node app.js
+    entrypoint: ["node"]
+    command: ["app.js"]
 
-    # 让容器保持运行
     stdin_open: true
     tty: false
 
-    # 重启策略
     restart: unless-stopped
 
 # 命名卷（用于跨容器共享缓存）

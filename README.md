@@ -7,7 +7,34 @@
 
 ---
 
-## 快速开始
+## 部署 Cursor 并支持飞书通信（推荐）
+
+若希望 **部署后 Cursor 即支持与飞书机器人通信**，只需起一个服务 `feishu-bot`：
+
+```bash
+# 1. 配置环境变量
+cp .env.example .env
+# 编辑 .env，填入：CURSOR_API_KEY、FEISHU_APP_ID、FEISHU_APP_SECRET
+# 可选：FEISHU_TRANSPORT=ws（长连接，无需公网 Webhook；飞书选「使用长连接接收事件」）
+
+# 2. 安装依赖（cursor-feishu 从 npm 安装，需 >=1.1.0 才有 WS/HTTP 双模式）
+npm install
+
+# 3. 构建并启动（只起 feishu-bot，一个容器）
+docker compose build
+docker compose up -d feishu-bot
+
+# 4. 在飞书开放平台配置
+#    - http 模式：请求 URL → http://<公网或 ngrok>:8080/webhook/feishu，选「发送到开发者服务器」
+#    - ws 模式：选「使用长连接接收事件」，无需填请求地址
+#    订阅事件：im.message.receive_v1 等
+```
+
+之后在飞书中 @ 机器人发消息，即由 Cursor 处理并回复。查看日志：`docker compose logs -f feishu-bot`。
+
+---
+
+## 快速开始（仅 CLI，不接飞书）
 
 ### 1. 配置 API Key
 
@@ -114,6 +141,9 @@ docker run --rm -e CURSOR_API_KEY="$CURSOR_API_KEY" \
 | [`docs/feishu/`](./docs/feishu/) | 飞书集成指南 |
 | [`docs/feishu/FEISHU-INTEGRATION.md`](./docs/feishu/FEISHU-INTEGRATION.md) | 飞书集成完整指南（快速开始、配置详解、使用示例） |
 | [`docs/feishu/FEISHU-INTEGRATION-SUMMARY.md`](./docs/feishu/FEISHU-INTEGRATION-SUMMARY.md) | 飞书集成完成总结（文件检查清单、安全措施、性能指标） |
+| [`docs/feishu/FEISHU_NODEJS_INTEGRATION.md`](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md) | cursor-feishu npm 包 Node.js 集成指南（WS/HTTP、与 Python 版对比） |
+
+> 文档放置约定：除根目录 `README.md` 外，**新增文档请放在 `docs/`**（见 [`docs/README.md`](./docs/README.md)）。
 
 ### 快速导航
 
@@ -121,6 +151,7 @@ docker run --rm -e CURSOR_API_KEY="$CURSOR_API_KEY" \
 - **了解迁移方案**：[`docs/migration/MIGRATION-OVERVIEW.md`](./docs/migration/MIGRATION-OVERVIEW.md)
 - **实施迁移**：[`docs/migration/MIGRATION.md`](./docs/migration/MIGRATION.md)
 - **飞书集成**：[`docs/feishu/FEISHU-INTEGRATION.md`](./docs/feishu/FEISHU-INTEGRATION.md)
+- **Node.js + cursor-feishu**：[`docs/feishu/FEISHU_NODEJS_INTEGRATION.md`](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md)
 
 ---
 

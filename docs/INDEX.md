@@ -2,6 +2,8 @@
 
 本目录包含所有 cursor-agent 项目文档。
 
+**约定**：除仓库根目录 `README.md` 外，**新增文档放在 `docs/` 子目录**，勿在根目录堆 `.md`。详见 [`README.md`](./README.md)。
+
 ---
 
 ## 📖 文档结构
@@ -14,7 +16,8 @@ docs/
 │   └── MIGRATION-OVERVIEW.md         ← 迁移导航和快速参考
 └── feishu/                           ← 飞书集成文档
     ├── FEISHU-INTEGRATION.md         ← 飞书集成使用指南
-    └── FEISHU-INTEGRATION-SUMMARY.md ← 集成完成总结
+    ├── FEISHU-INTEGRATION-SUMMARY.md ← 集成完成总结
+    └── FEISHU_NODEJS_INTEGRATION.md  ← cursor-feishu npm / Node.js 集成指南
 ```
 
 ---
@@ -73,6 +76,7 @@ docs/
 |------|------|------|--------|
 | **FEISHU-INTEGRATION.md** | 8.8KB | 集成指南、快速开始、配置详解、示例、FAQ、故障排查 | ⭐⭐⭐ 优先 |
 | **FEISHU-INTEGRATION-SUMMARY.md** | 9.7KB | 集成完成总结、改进指标、安全措施、提交建议 | ⭐⭐ 参考 |
+| **FEISHU_NODEJS_INTEGRATION.md** | — | cursor-feishu npm、Node 与 Python 版对比、`FEISHU_TRANSPORT` | ⭐⭐ 开发参考 |
 
 **关键内容**：
 - 3 步快速开始
@@ -89,7 +93,7 @@ docs/
 
 ### 项目根目录
 
-- [`README.md`](../README.md) - 项目主文档（快速开始、基本使用）
+- [`README.md`](../README.md) - 项目主文档（快速开始、基本使用；**唯一**应在根目录长期保留的说明文档）
 - `.env.example` - 环境变量模板
 - `Dockerfile` - 容器镜像定义
 - `docker-compose.yml` - 容器编排配置
@@ -108,6 +112,7 @@ docs/
 ─────────────────────────────────────────────────────
 新用户快速开始                    README.md → MIGRATION-OVERVIEW.md
 配置飞书集成                      FEISHU-INTEGRATION.md (快速开始)
+Node.js + cursor-feishu           FEISHU_NODEJS_INTEGRATION.md
 实施功能迁移                      MIGRATION.md (按检查清单)
 排查迁移问题                      MIGRATION.md (故障排查)
 排查飞书问题                      FEISHU-INTEGRATION.md (故障排查)
@@ -145,9 +150,11 @@ CI/CD 集成示例                    FEISHU-INTEGRATION.md (常见问题)
 | MIGRATION.md | 2026-03-18 | ✅ 活跃 |
 | FEISHU-INTEGRATION.md | 2026-03-18 | ✅ 活跃 |
 | FEISHU-INTEGRATION-SUMMARY.md | 2026-03-18 | ✅ 活跃 |
+| FEISHU_NODEJS_INTEGRATION.md | 2026-03-20 | ✅ 活跃（由根目录迁入 `docs/feishu/`） |
 
 ### 版本历史
 
+- **v1.1** (2026-03-20)：`FEISHU_NODEJS_INTEGRATION.md` 迁入 `docs/feishu/`；新增 `docs/README.md` 约定说明
 - **v1.0** (2026-03-18)：初始文档创建和重组
   - 将文档从根目录迁移到 `docs/` 下
   - 创建文档导航和索引
@@ -173,9 +180,10 @@ CI/CD 集成示例                    FEISHU-INTEGRATION.md (常见问题)
 | 构建失败怎么办？ | MIGRATION.md (故障排查) |
 | 飞书凭证错误？ | FEISHU-INTEGRATION.md (常见问题) |
 | 如何在 CI/CD 中集成？ | FEISHU-INTEGRATION.md (常见问题 Q3) |
+| cursor-feishu npm / Node 集成？ | FEISHU_NODEJS_INTEGRATION.md |
 
 ---
 
-**文档中心版本**：v1.0
-**最后更新**：2026-03-18
+**文档中心版本**：v1.1
+**最后更新**：2026-03-20
 **维护状态**：✅ 活跃

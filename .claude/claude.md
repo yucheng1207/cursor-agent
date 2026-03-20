@@ -27,6 +27,8 @@ This file provides guidance to Claude Code when working with this `cursor-agent`
 | `docs/migration/MIGRATION.md` | **[重要]** OpenCode 功能迁移指南 |
 | `docs/migration/MIGRATION-OVERVIEW.md` | 迁移文档导航和快速参考 |
 | `docs/feishu/FEISHU-INTEGRATION.md` | 飞书集成使用指南 |
+| `docs/feishu/FEISHU_NODEJS_INTEGRATION.md` | cursor-feishu npm / Node.js 集成（WS、环境变量） |
+| `docs/README.md` | 文档目录约定（新增 `.md` 放 `docs/`，勿堆根目录） |
 | `docs/INDEX.md` | 文档中心（所有文档导航）⭐ |
 | `.env.example` | 环境变量模板 |
 | `README.md` | 用户文档 |
@@ -375,7 +377,9 @@ DOCKER_BUILDKIT=1 docker build .
 - `docs/migration/MIGRATION.md`：完整迁移指南（**必读**）
 - `docs/migration/MIGRATION-OVERVIEW.md`：迁移概况和快速参考
 - `docs/feishu/FEISHU-INTEGRATION.md`：飞书集成使用指南
+- `docs/feishu/FEISHU_NODEJS_INTEGRATION.md`：cursor-feishu npm / Node 集成
 - `docs/feishu/FEISHU-INTEGRATION-SUMMARY.md`：飞书集成完成总结
+- `docs/README.md`：文档放置约定（新增文档勿放根目录）
 - `README.md`：用户文档
 - `../agent/`：OpenCode 参考项目
 - `../agent-server/CLAUDE.md`：支付代理示例（AI 代理架构参考）
@@ -393,6 +397,7 @@ DOCKER_BUILDKIT=1 docker build .
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| v1.1 | 2026-03-20 | 文档：`FEISHU_NODEJS_INTEGRATION` 迁至 `docs/feishu/`，补充 `docs/README.md` |
 | v1.0 | 2026-03-18 | 初始创建（配合 MIGRATION.md） |
 
 ---
