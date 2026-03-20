@@ -1,167 +1,167 @@
 # Cursor Headless Agent
 
-A lightweight containerized solution for running [Cursor](https://cursor.com) Headless CLI in Docker, with optional Feishu integration for team workflows.
+轻量级容器化解决方案，用于在 Docker 中运行 [Cursor](https://cursor.com) Headless CLI，并支持可选的飞书集成以便团队协作。
 
-**Use cases:**
-- 🔍 Automated code analysis and reviews in CI/CD pipelines
-- 🤖 Batch code processing tasks
-- 💬 Feishu/Lark integration for team collaboration
-- 🚀 Deployment-friendly headless execution
+**应用场景：**
+- 🔍 CI/CD 流程中的自动代码分析和审查
+- 🤖 批量代码处理任务
+- 💬 飞书/Lark 集成与团队协作
+- 🚀 部署友好的无头执行
 
-**Features:**
-- ✅ Official Cursor CLI support
-- ✅ Optional Feishu bot integration (WebSocket + HTTP modes)
-- ✅ Docker & Podman support
-- ✅ Simple environment variable configuration
-- ✅ Readonly or read-write file access modes
+**功能特性：**
+- ✅ 官方 Cursor CLI 支持
+- ✅ 可选飞书机器人集成（WebSocket + HTTP 两种模式）
+- ✅ 支持 Docker 和 Podman
+- ✅ 简单的环境变量配置
+- ✅ 只读或读写两种文件访问模式
 
 ---
 
-## Quick Start
+## 快速开始
 
-### 1. Prerequisites
+### 1. 前置条件
 
-- Docker or Podman
-- Cursor API Key from [Cursor Dashboard](https://cursor.com/dashboard?tab=cloud-agents)
+- Docker 或 Podman
+- 从 [Cursor Dashboard](https://cursor.com/dashboard?tab=cloud-agents) 获取 API Key
 
-### 2. Setup
+### 2. 初始化
 
 ```bash
-# Clone and setup
+# 克隆并初始化
 git clone <repo>
 cd cursor-agent
 cp .env.example .env
 
-# Edit .env with your CURSOR_API_KEY
+# 编辑 .env 文件，填入 CURSOR_API_KEY
 nano .env
 ```
 
-### 3. Test Installation
+### 3. 测试安装
 
 ```bash
-# Check Cursor version
+# 检查 Cursor 版本
 docker compose run --rm cursor-headless --version
 
-# Analyze code (readonly)
-docker compose run --rm cursor-headless -p --trust "What does this project do?"
+# 分析代码（只读）
+docker compose run --rm cursor-headless -p --trust "这个项目的功能是什么？"
 
-# Modify code (with write access)
-docker compose run --rm cursor-headless -p --trust --force "Add docstrings to all functions"
+# 修改代码（带写入权限）
+docker compose run --rm cursor-headless -p --trust --force "为所有函数添加文档字符串"
 ```
 
 ---
 
-## Usage Modes
+## 使用方式
 
-### Via docker compose (recommended)
+### 方式一：docker compose（推荐）
 
 ```bash
-# Readonly analysis
-docker compose run --rm cursor-headless -p --trust "your prompt"
+# 只读分析
+docker compose run --rm cursor-headless -p --trust "你的提示语"
 
-# Allow file modifications
-docker compose run --rm cursor-headless -p --trust --force "your modification task"
+# 允许文件修改
+docker compose run --rm cursor-headless -p --trust --force "你的修改任务"
 ```
 
-### Via convenience script
+### 方式二：便捷脚本
 
 ```bash
 chmod +x run-headless.sh
-./run-headless.sh "your prompt"                    # readonly
-CURSOR_FORCE=1 ./run-headless.sh "your task"      # write access
+./run-headless.sh "你的提示语"                  # 只读模式
+CURSOR_FORCE=1 ./run-headless.sh "你的任务"   # 写入权限
 ```
 
-### Via docker run
+### 方式三：docker run
 
 ```bash
 docker run --rm \
   -e CURSOR_API_KEY="your-key" \
   -v "$(pwd):/workspace" \
   cursor-headless:latest \
-  -p --force "your prompt"
+  -p --force "你的提示语"
 ```
 
-### Common Options
+### 常用选项
 
-| Option | Description |
-|--------|-------------|
-| `-p` `--print` | Non-interactive mode, output to stdout |
-| `--force` / `--yolo` | Allow direct file modifications |
-| `--mode ask` | Readonly mode (analysis only) |
-| `--output-format json` | Structured JSON output |
+| 选项 | 说明 |
+|------|------|
+| `-p` `--print` | 非交互模式，输出到标准输出 |
+| `--force` / `--yolo` | 允许直接修改文件 |
+| `--mode ask` | 只读模式（仅分析） |
+| `--output-format json` | 结构化 JSON 输出 |
 
 ---
 
-## Feishu Integration
+## 飞书集成
 
-### Setup Feishu Bot
+### 设置飞书机器人
 
 ```bash
-# 1. Configure environment
+# 1. 配置环境
 cp .env.example .env
-# Edit .env: add FEISHU_APP_ID and FEISHU_APP_SECRET from https://open.feishu.cn/app
+# 编辑 .env：从 https://open.feishu.cn/app 获取 FEISHU_APP_ID 和 FEISHU_APP_SECRET
 
-# 2. Install dependencies
+# 2. 安装依赖
 npm install
 
-# 3. Start Feishu bot service
+# 3. 启动飞书机器人服务
 docker compose up -d feishu-bot
 
-# 4. View logs
+# 4. 查看日志
 docker compose logs -f feishu-bot
 ```
 
-### Configure in Feishu
+### 在飞书中配置
 
-1. Go to [Feishu Open Platform](https://open.feishu.cn/app)
-2. Create or select your bot application
-3. Set webhook URL: `http://<your-server>:8080/webhook/feishu` (for HTTP mode)
-   - Or select "Use long connection" for WebSocket mode
-4. Subscribe to `im.message.receive_v1` event
-5. Save and enable
+1. 前往 [飞书开放平台](https://open.feishu.cn/app)
+2. 创建或选择你的机器人应用
+3. 设置 Webhook URL：`http://<你的服务器>:8080/webhook/feishu`（HTTP 模式）
+   - 或选择"使用长连接"（WebSocket 模式）
+4. 订阅 `im.message.receive_v1` 事件
+5. 保存并启用
 
-### Usage
+### 使用
 
-Mention the bot in Feishu:
+在飞书中提及机器人：
 ```
-@cursor-bot analyze this code for performance issues
+@cursor-bot 分析这段代码的性能问题
 ```
 
-**Optional: Set transport mode** (add to `.env`):
+**可选：设置传输模式**（添加到 `.env`）：
 ```bash
-FEISHU_TRANSPORT=ws    # WebSocket (default, no public webhook needed)
-FEISHU_TRANSPORT=http  # HTTP polling (requires public webhook URL)
+FEISHU_TRANSPORT=ws    # WebSocket（默认，无需公网 Webhook）
+FEISHU_TRANSPORT=http  # HTTP 模式（需要公网 Webhook URL）
 ```
 
-For detailed setup, see [Feishu Integration Guide](./docs/feishu/FEISHU-INTEGRATION.md).
+详细设置请参考 [飞书集成指南](./docs/feishu/FEISHU-INTEGRATION.md)。
 
 ---
 
-## Environment Variables
+## 环境变量
 
-### Required
+### 必需
 
 ```bash
-# Get from https://cursor.com/dashboard?tab=cloud-agents
+# 从 https://cursor.com/dashboard?tab=cloud-agents 获取
 CURSOR_API_KEY=your_cursor_api_key_here
 ```
 
-### Optional: Feishu
+### 可选：飞书
 
 ```bash
-# Get from https://open.feishu.cn/app
+# 从 https://open.feishu.cn/app 获取
 FEISHU_APP_ID=cli_xxxxxxxxxxxxxxxxxxxx
 FEISHU_APP_SECRET=your_app_secret_here
 
-# Transport mode: ws (default) or http
+# 传输模式：ws（默认）或 http
 FEISHU_TRANSPORT=ws
 
-# Debug logging
+# 调试日志
 DEBUG_FEISHU=
 LOG_LEVEL=info
 ```
 
-### Optional: Proxy
+### 可选：代理
 
 ```bash
 HTTP_PROXY=http://proxy.company.com:8080
@@ -171,104 +171,104 @@ NO_PROXY=localhost,127.0.0.1
 
 ---
 
-## Rules and Context
+## 规则和上下文
 
-- `.claude/CLAUDE.md` - Project guidelines (auto-loaded)
-- `AGENTS.md` - Agent configuration (auto-loaded)
-- `.cursor/rules/` - Custom rules directory
+- `.claude/CLAUDE.md` - 项目指南（自动加载）
+- `AGENTS.md` - 代理配置（自动加载）
+- `.cursor/rules/` - 自定义规则目录
 
-Cursor CLI automatically loads these files for context.
+Cursor CLI 会自动加载这些文件作为上下文。
 
 ---
 
-## Advanced
+## 高级用法
 
-### Build Custom Image
+### 构建自定义镜像
 
 ```bash
-# Build with specific tag
+# 使用特定标签构建
 docker build -t cursor-headless:v1.0 .
 
-# Build with buildkit (faster caching)
+# 使用 buildkit 构建（缓存更快）
 DOCKER_BUILDKIT=1 docker build -t cursor-headless:latest .
 ```
 
-### Use Custom npm/PyPI Registry
+### 使用自定义 npm/PyPI 镜像源
 
-If using internal package mirrors:
+如果使用内部包管理镜像：
 
 ```bash
-# 1. Create config files (these are .gitignored for security)
+# 1. 创建配置文件（这些会被 .gitignore 保护）
 cp config/npmrc.example config/npmrc
 cp config/pip.conf.example config/pip.conf
 
-# 2. Edit with your internal registry URLs
+# 2. 编辑你的内部镜像源 URL
 nano config/npmrc
 nano config/pip.conf
 
-# 3. Rebuild image
+# 3. 重新构建镜像
 docker compose build
 ```
 
-### Development Mode
+### 开发模式
 
 ```bash
-# Mount current directory and run with hot-reload
-docker compose run --rm -v "$(pwd):/workspace" cursor-headless -p --force "dev task"
+# 挂载当前目录并以热重载方式运行
+docker compose run --rm -v "$(pwd):/workspace" cursor-headless -p --force "开发任务"
 ```
 
 ---
 
-## Security
+## 安全
 
-⚠️ **Important:**
-- ✅ Never commit `.env` to git (it's in `.gitignore`)
-- ✅ Store API keys in `.env` or CI/CD secrets
-- ✅ Use readonly mount (`-v path:/workspace:ro`) for analysis-only tasks
-- ❌ Don't hardcode credentials in code or Dockerfile
+⚠️ **重要提示：**
+- ✅ 不要将 `.env` 提交到 git（已在 `.gitignore` 中）
+- ✅ 在 `.env` 或 CI/CD 密钥中存储 API Key
+- ✅ 仅分析任务时使用只读挂载（`-v path:/workspace:ro`）
+- ❌ 不要在代码或 Dockerfile 中硬编码凭证
 
-**For Feishu:**
-- Rotate `FEISHU_APP_SECRET` regularly
-- Use environment variables or CI secrets (not hardcoded)
-- Review container logs for unauthorized access attempts
-
----
-
-## Documentation
-
-| Document | Purpose |
-|----------|---------|
-| [Feishu Integration](./docs/feishu/FEISHU-INTEGRATION.md) | Complete Feishu setup guide |
-| [Feishu Node.js Guide](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md) | Node.js implementation details |
-| [Migration Guide](./docs/migration/MIGRATION.md) | For migrating from other solutions |
+**飞书相关：**
+- 定期轮换 `FEISHU_APP_SECRET`
+- 使用环境变量或 CI 密钥（不要硬编码）
+- 定期检查容器日志中的未授权访问尝试
 
 ---
 
-## Troubleshooting
+## 文档
+
+| 文档 | 说明 |
+|------|------|
+| [飞书集成](./docs/feishu/FEISHU-INTEGRATION.md) | 完整的飞书设置指南 |
+| [飞书 Node.js 指南](./docs/feishu/FEISHU_NODEJS_INTEGRATION.md) | Node.js 实现细节 |
+| [迁移指南](./docs/migration/MIGRATION.md) | 从其他方案迁移 |
+
+---
+
+## 常见问题
 
 ### "image not found"
 ```bash
-# Rebuild the image
+# 重新构建镜像
 docker compose build
 ```
 
 ### "CURSOR_API_KEY is invalid"
 ```bash
-# Verify the key format
+# 验证 Key 格式
 cat .env | grep CURSOR_API_KEY
 
-# Check Cursor Dashboard for valid keys
+# 检查 Cursor Dashboard 获取有效的 Key
 # https://cursor.com/dashboard?tab=cloud-agents
 ```
 
 ### "Cannot connect to Feishu"
 ```bash
-# Check service is running
+# 检查服务是否运行
 docker compose logs feishu-bot
 
-# Verify webhook URL in Feishu settings matches your server
+# 验证飞书设置中的 Webhook URL 与你的服务器一致
 
-# Test webhook connectivity
+# 测试 Webhook 连接
 curl -X POST http://localhost:8080/webhook/feishu \
   -H "Content-Type: application/json" \
   -d '{"type":"url_verification","challenge":"test"}'
@@ -276,44 +276,44 @@ curl -X POST http://localhost:8080/webhook/feishu \
 
 ### "Build fails: Unable to locate package"
 ```bash
-# Rebuild without cache
+# 不使用缓存重新构建
 docker compose build --no-cache
 ```
 
 ---
 
-## Contributing
+## 贡献
 
-Contributions welcome! Please:
+欢迎贡献！请按以下步骤操作：
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Fork 本仓库
+2. 创建功能分支（`git checkout -b feature/amazing-feature`）
+3. 提交更改（`git commit -m 'Add amazing feature'`）
+4. 推送到分支（`git push origin feature/amazing-feature`）
+5. 开启 Pull Request
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
-
----
-
-## License
-
-This project is licensed under the MIT License - see [LICENSE](./LICENSE) file for details.
+详见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ---
 
-## Resources
+## 许可证
+
+本项目采用 MIT 许可证 - 详见 [LICENSE](./LICENSE) 文件。
+
+---
+
+## 资源
 
 - **Cursor**: https://cursor.com
-- **Cursor CLI Docs**: https://cursor.com/docs/cli/headless
-- **Feishu Open Platform**: https://open.feishu.cn/
+- **Cursor CLI 文档**: https://cursor.com/docs/cli/headless
+- **飞书开放平台**: https://open.feishu.cn/
 - **Docker**: https://docker.com
 - **Podman**: https://podman.io
 
 ---
 
-## Support
+## 支持
 
-- **Issues**: [GitHub Issues](../../issues)
-- **Discussions**: [GitHub Discussions](../../discussions)
-- **Cursor Support**: https://cursor.com/support
+- **问题反馈**: [GitHub Issues](../../issues)
+- **讨论交流**: [GitHub Discussions](../../discussions)
+- **Cursor 支持**: https://cursor.com/support
