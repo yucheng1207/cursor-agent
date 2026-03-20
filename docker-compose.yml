@@ -1,90 +1,79 @@
-# Cursor Headless CLI - 企业增强版
-# 支持: 飞书集成、内部镜像源、企业代理、日志管理
-# feishu-agent-bridge 从 npm 安装，构建 context 为 cursor-agent 目录。
+# Cursor Headless CLI - Docker Compose Configuration
+# Supports two modes:
+#   1. CLI mode (cursor-headless): One-shot task execution
+#   2. Feishu Bot mode (feishu-bot): Long-running Feishu integration
 #
-# 【一个镜像、两种用法】两处 service 共用同一镜像 cursor-headless:latest：
-#   - feishu-bot：常驻进程，接收飞书 Webhook，内部调 Cursor CLI。仅部署飞书时只起这个即可。
-#   - cursor-headless：短任务，用于 CI/脚本里执行单次 agent 命令（如 run-headless.sh）。
-#
-# 使用前:
+# Setup:
 #   1. cp .env.example .env
-#   2. 编辑 .env 填入 CURSOR_API_KEY（必需）和飞书配置（FEISHU_APP_ID/SECRET）
+#   2. Edit .env with your CURSOR_API_KEY and optional Feishu credentials
 #
-# 仅要飞书通信: docker compose up -d feishu-bot
-# 单次执行任务: docker compose run --rm cursor-headless "your prompt"
+# Usage:
+#   docker compose run --rm cursor-headless "your prompt"
+#   docker compose up -d feishu-bot
 
 services:
-  # 短任务模式：不常驻，用于 run-headless.sh 或 CI 中执行 agent（带 profile，默认 up 不启动）
+  # CLI mode: One-shot execution (used by run-headless.sh or CI pipelines)
   cursor-headless:
     profiles:
       - cli
     build: .
     image: cursor-headless:latest
 
-    # 加载所有环境变量（从 .env 文件）
+    # Load all environment variables from .env file
     env_file: .env
 
-    # 显式环境变量（可覆盖 .env）
+    # Override specific environment variables if needed
     environment:
-      # 日志级别（可选：debug/info/warn/error）
       - LOG_LEVEL=info
-      # Node.js 生产环境
       - NODE_ENV=production
 
-    # 卷挂载
+    # Volume mounts
     volumes:
-      # 主工作目录：要分析的代码（默认当前目录）
+      # Working directory: the code to analyze
       - .:/workspace
-      # 日志目录（可选）
+      # Optional: logs directory
       - ./.logs:/workspace/.logs
-      # 缓存目录（可选，提升性能）
+      # Optional: npm/pip cache for performance
       - cursor-cache:/root/.cache
 
-    # 默认命令：版本检查；实际使用时通过 run-headless.sh 或手动覆盖
+    # Default command (versions check; override with run-headless.sh)
     command: ["--version"]
 
-    # 非交互模式（脚本环境）
+    # Non-interactive mode (for scripting)
     stdin_open: false
     tty: false
 
-    # 健康检查（可选，用于 --daemon 模式）
-    # healthcheck:
-    #   test: ["CMD", "agent", "--version"]
-    #   interval: 30s
-    #   timeout: 10s
-    #   retries: 3
-
-  # 飞书常驻服务：一个容器搞定。飞书请求 → 8080 → app.js → Cursor CLI → 回复飞书
+  # Feishu Bot mode: Long-running service for Feishu integration
   feishu-bot:
     build: .
     image: cursor-headless:latest
 
-    # 加载环境变量（需 .env 中配置 FEISHU_APP_ID、FEISHU_APP_SECRET、CURSOR_API_KEY）
+    # Load environment variables (must have FEISHU_APP_ID, FEISHU_APP_SECRET, CURSOR_API_KEY in .env)
     env_file: .env
 
     environment:
       - NODE_ENV=production
       - LOG_LEVEL=info
 
-    # 暴露 Webhook 端口，供飞书回调；飞书后台配置请求 URL: http://<本机IP或域名>:8080/webhook/feishu
+    # Expose webhook port for Feishu callbacks
     ports:
       - "8080:8080"
 
-    # 卷挂载（当前目录挂载为 /workspace，提供 app.js 与 Cursor 工作目录）
+    # Volume mounts
     volumes:
       - .:/workspace
       - ./.logs:/workspace/.logs
 
-    # 覆盖镜像 ENTRYPOINT（镜像是 agent），直接运行 node，否则会变成 agent node app.js
+    # Override entrypoint to run Node.js app
     entrypoint: ["node"]
     command: ["app.js"]
 
-    stdin_open: true
+    stdin_open: false
     tty: false
 
     restart: unless-stopped
 
-# 命名卷（用于跨容器共享缓存）
+# Named volume for sharing cache across containers
 volumes:
   cursor-cache:
     driver: local

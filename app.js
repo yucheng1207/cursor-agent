@@ -1,11 +1,13 @@
 /**
  * Cursor Agent with Feishu Integration
- * 使用 feishu-agent-bridge（通用飞书桥接）连接飞书与 Cursor Headless CLI
  *
- * 架构（由 FEISHU_TRANSPORT 控制）:
- * - http: 飞书 HTTP Webhook → Express → Cursor → 回复
- * - ws: 飞书长连接（WSClient）→ Cursor → 回复（无需公网 Webhook URL）
- * - both: 同时启用 WS + HTTP（飞书勿对同一事件重复订阅）
+ * Bridges Feishu (Lark) messaging platform with Cursor Headless CLI
+ * using feishu-agent-bridge npm package
+ *
+ * Transport modes (controlled by FEISHU_TRANSPORT):
+ * - http: Feishu HTTP Webhook → Express → Cursor → Reply (public webhook required)
+ * - ws: Feishu long connection → Cursor → Reply (no public URL needed)
+ * - both: Both modes enabled (avoid duplicate event subscriptions in Feishu)
  */
 
 import { createFeishuService } from 'feishu-agent-bridge'
@@ -14,49 +16,55 @@ import { promisify } from 'util'
 import { config as dotenvConfig } from 'dotenv'
 import express from 'express'
 
-// 加载 .env 文件
+// Load .env file
 dotenvConfig()
 
 const execAsync = promisify(exec)
+const log = (msg) => console.log(`[${new Date().toISOString()}] ${msg}`)
+const logError = (msg) => console.error(`[${new Date().toISOString()}] ❌ ${msg}`)
+const logWarn = (msg) => console.warn(`[${new Date().toISOString()}] ⚠️  ${msg}`)
 
 /** @returns {'http'|'ws'|'both'} */
-function feishuTransport() {
-  const v = (process.env.FEISHU_TRANSPORT || 'http').toLowerCase().trim()
-  if (v === 'ws' || v === 'websocket' || v === 'long') return 'ws'
-  if (v === 'both' || v === 'dual') return 'both'
+function getFeishuTransport() {
+  const value = (process.env.FEISHU_TRANSPORT || 'http').toLowerCase().trim()
+  if (value === 'ws' || value === 'websocket' || value === 'long') return 'ws'
+  if (value === 'both' || value === 'dual') return 'both'
   return 'http'
 }
 
-// 从环境变量读取配置
+// Load configuration from environment variables
 const config = {
   appId: process.env.FEISHU_APP_ID,
   appSecret: process.env.FEISHU_APP_SECRET,
   cursorApiKey: process.env.CURSOR_API_KEY,
-  timeout: parseInt(process.env.CURSOR_TIMEOUT || '300000', 10), // 默认 5 分钟
+  timeout: parseInt(process.env.CURSOR_TIMEOUT || '300000', 10), // 5 minutes default
   webhookPort: parseInt(process.env.WEBHOOK_PORT || '8080', 10),
   webhookPath: process.env.WEBHOOK_PATH || '/webhook/feishu',
-  verificationToken: process.env.FEISHU_VERIFICATION_TOKEN || 'cursor-agent-webhook',
-  transport: feishuTransport(),
+  transport: getFeishuTransport(),
 }
 
-// 验证必需的配置
-if (!config.appId || !config.appSecret) {
-  console.error('❌ 错误：缺少 FEISHU_APP_ID 或 FEISHU_APP_SECRET 环境变量')
+// Validate required configuration
+const missingVars = []
+if (!config.appId) missingVars.push('FEISHU_APP_ID')
+if (!config.appSecret) missingVars.push('FEISHU_APP_SECRET')
+if (!config.cursorApiKey) missingVars.push('CURSOR_API_KEY')
+
+if (missingVars.length > 0) {
+  logError(`Missing environment variables: ${missingVars.join(', ')}`)
+  logError('Please set these variables in your .env file or environment')
   process.exit(1)
 }
 
-if (!config.cursorApiKey) {
-  console.error('❌ 错误：缺少 CURSOR_API_KEY 环境变量')
-  process.exit(1)
-}
-
-console.log('🚀 启动 Cursor Agent with Feishu 集成...')
+log('🚀 Starting Cursor Agent with Feishu integration...')
 
 /**
- * 调用 Cursor Headless CLI 处理消息
+ * Invokes Cursor Headless CLI to process a prompt
+ * @param {string} prompt - The prompt to send to Cursor
+ * @returns {Promise<string>} The CLI output
+ * @throws {Error} If execution fails or times out
  */
 async function callCursor(prompt) {
-  console.log(`⚙️  调用 Cursor: ${prompt.substring(0, 100)}...`)
+  log(`⚙️  Calling Cursor: ${prompt.substring(0, 100)}...`)
 
   try {
     const env = {
@@ -64,98 +72,106 @@ async function callCursor(prompt) {
       CURSOR_API_KEY: config.cursorApiKey,
     }
 
+    // Escape double quotes in prompt
+    const escapedPrompt = prompt.replace(/"/g, '\\"')
+
     const { stdout, stderr } = await execAsync(
-      `agent --trust "${prompt.replace(/"/g, '\\"')}"`,
+      `agent --trust "${escapedPrompt}"`,
       {
         env,
         timeout: config.timeout,
-        maxBuffer: 10 * 1024 * 1024, // 10MB 缓冲区
+        maxBuffer: 10 * 1024 * 1024, // 10MB buffer
       }
     )
 
     if (stderr) {
-      console.warn('⚠️  Cursor 警告:', stderr.substring(0, 200))
+      logWarn(`Cursor output: ${stderr.substring(0, 200)}`)
     }
 
     return stdout.trim()
   } catch (error) {
     if (error.killed) {
-      throw new Error(`Cursor 执行超时（${config.timeout / 1000}秒）`)
+      throw new Error(`Cursor execution timeout (${config.timeout / 1000}s)`)
     }
-    throw new Error(`Cursor 执行失败: ${error.message}`)
+    throw new Error(`Cursor execution failed: ${error.message}`)
   }
 }
 
 /**
- * 截断长消息
+ * Truncates long messages to fit Feishu limits
+ * @param {string} text - The text to truncate
+ * @param {number} maxLength - Maximum length (default 2000)
+ * @returns {string} Truncated text with indicator if trimmed
  */
 function truncateMessage(text, maxLength = 2000) {
   if (text.length <= maxLength) return text
-  return text.substring(0, maxLength) + `\n\n... (已截断，共 ${text.length} 字符)`
+  return text.substring(0, maxLength) + `\n\n... (truncated, total ${text.length} characters)`
 }
 
 /**
- * 消息处理器
+ * Handles incoming messages from Feishu
+ * @param {Object} msgCtx - Message context object
  */
 async function handleMessage(msgCtx) {
-  console.log(`📨 收到消息:`)
-  console.log(`   来源: ${msgCtx.chatId}`)
-  console.log(`   内容: ${msgCtx.content}`)
-  console.log(`   应该回复: ${msgCtx.shouldReply}`)
+  log(`📨 Received message:`)
+  log(`   From: ${msgCtx.chatId}`)
+  log(`   Content: ${msgCtx.content.substring(0, 100)}...`)
+  log(`   Should reply: ${msgCtx.shouldReply}`)
 
-  // 只在群聊中被 @提及时才回复，或单聊中总是回复
+  // Only reply in group chats when mentioned, or always in direct chats
   if (!msgCtx.shouldReply) {
-    console.log('👂 群聊但未被 @提及，跳过回复')
+    log('👂 Group chat without mention, skipping')
     return
   }
 
   const sender = await global.service.getSender()
 
   try {
-    // 发送处理中的提示
-    await sender.sendText(msgCtx.chatId, '⏳ 正在处理中...')
+    // Send processing indicator
+    await sender.sendText(msgCtx.chatId, '⏳ Processing...')
 
-    // 调用 Cursor 处理用户的请求
+    // Call Cursor to process the request
     const result = await callCursor(msgCtx.content)
 
-    // 截断长输出
+    // Truncate long output
     const response = truncateMessage(result)
 
-    // 发送结果
+    // Send result back
     await sender.sendText(msgCtx.chatId, response)
-    console.log(`✅ 已回复到 ${msgCtx.chatId}`)
+    log(`✅ Replied to ${msgCtx.chatId}`)
   } catch (error) {
-    console.error('❌ 处理消息失败:', error.message)
+    logError(`Failed to process message: ${error.message}`)
 
-    // 发送错误消息到飞书
-    const errorMsg = `❌ 错误: ${error.message}`
+    // Send error message back to Feishu
+    const errorMsg = `❌ Error: ${error.message}`
     try {
       await sender.sendText(msgCtx.chatId, errorMsg)
     } catch (sendError) {
-      console.error('❌ 发送错误消息失败:', sendError.message)
+      logError(`Failed to send error message: ${sendError.message}`)
     }
   }
 }
 
 /**
- * Bot 入群事件处理
+ * Handles bot added to group events
+ * @param {string} chatId - The chat/group ID
  */
 async function handleBotAdded(chatId) {
-  console.log(`✨ Bot 已加入群聊: ${chatId}`)
+  log(`✨ Bot added to chat: ${chatId}`)
   try {
     const sender = await global.service.getSender()
-    await sender.sendText(chatId, '👋 Hi，我是 Cursor Agent Bot！有任何问题可以 @我')
+    await sender.sendText(chatId, '👋 Hi! I\'m Cursor Agent Bot. Feel free to @ me with any questions!')
   } catch (error) {
-    console.error('❌ 发送欢迎消息失败:', error.message)
+    logError(`Failed to send welcome message: ${error.message}`)
   }
 }
 
 /**
- * 启动服务
+ * Starts the Feishu Bot and HTTP server
  */
 async function start() {
   try {
-    // 创建飞书服务（ws / both 时会在内部启动 Lark WSClient）
+    // Create Feishu service (starts WebSocket client internally if ws/both mode)
     const service = await createFeishuService({
       appId: config.appId,
       appSecret: config.appSecret,
@@ -164,16 +180,16 @@ async function start() {
       onBotAdded: handleBotAdded,
     })
 
-    // 存储到全局作用域供回调使用
+    // Store in global scope for callbacks
     global.service = service
 
-    console.log(`📡 飞书传输模式: ${service.transport}`)
+    log(`📡 Feishu transport mode: ${service.transport}`)
 
-    // ========== HTTP 服务 ==========
+    // ========== HTTP Server ==========
     const app = express()
     app.use(express.json())
 
-    // 健康检查（任意模式均提供）
+    // Health check endpoint (available in all modes)
     app.get('/health', (req, res) => {
       res.json({
         status: 'ok',
@@ -182,138 +198,126 @@ async function start() {
       })
     })
 
-    // 仅 http / both：飞书 Webhook
+    // Webhook endpoints (only for http/both modes)
     if (config.transport === 'ws') {
-      console.log('💡 纯 WS 模式：飞书请选择「使用长连接接收事件」，无需配置请求地址')
+      log('💡 Pure WebSocket mode: In Feishu settings, select "Use long connection to receive events", no public URL needed')
     }
 
     if (config.transport === 'http' || config.transport === 'both') {
-    // 飞书 URL 校验有时会发 GET（带 query challenge），统一返回 JSON
-    app.get(config.webhookPath, (req, res) => {
-      const challenge = req.query.challenge
-      if (challenge) {
-        console.log('✓ 飞书 URL 验证 (GET)')
-        return res.type('application/json').json({ challenge })
-      }
-      return res.type('application/json').status(400).json({ code: -1, msg: 'missing challenge' })
-    })
-
-    // 飞书 Webhook 回调
-    app.post(config.webhookPath, async (req, res) => {
-      // 确保始终返回 JSON，避免飞书报「不是合法的JSON格式」
-      const sendJson = (obj) => res.type('application/json').json(obj)
-      try {
-        console.log(`\n[${new Date().toISOString()}] 收到飞书 Webhook 回调`)
-
-        const payload = req.body || {}
-
-        // 飞书 URL 验证（旧版：type + challenge）
-        if (payload.type === 'url_verification' && payload.challenge) {
-          console.log('✓ 飞书 URL 验证 (POST, v1)')
-          return sendJson({ challenge: payload.challenge })
+      // Feishu URL verification (GET with challenge query parameter)
+      app.get(config.webhookPath, (req, res) => {
+        const challenge = req.query.challenge
+        if (challenge) {
+          log('✓ Feishu URL verification (GET)')
+          return res.type('application/json').json({ challenge })
         }
+        return res.type('application/json').status(400).json({ code: -1, msg: 'missing challenge' })
+      })
 
-        // Schema 2.0：URL 校验（event_type 为 url_verification，challenge 在 event 内）
-        const eventTypeV2 = payload.header?.event_type
-        if (payload.schema === '2.0' && eventTypeV2 === 'url_verification') {
-          const ch = payload.event?.challenge ?? payload.challenge
-          if (ch) {
-            console.log('✓ 飞书 URL 验证 (POST, schema 2.0)')
-            return sendJson({ challenge: ch })
+      // Feishu Webhook callback
+      app.post(config.webhookPath, async (req, res) => {
+        const sendJson = (obj) => res.type('application/json').json(obj)
+
+        try {
+          log('Received Feishu webhook')
+
+          const payload = req.body || {}
+
+          // URL verification (legacy: type + challenge)
+          if (payload.type === 'url_verification' && payload.challenge) {
+            log('✓ Feishu URL verification (POST, v1)')
+            return sendJson({ challenge: payload.challenge })
           }
-        }
 
-        // 事件回调：兼容旧版 event_callback 与 Schema 2.0（无 type 字段）
-        const isLegacyCallback = payload.type === 'event_callback'
-        const isSchemaV2Event =
-          payload.schema === '2.0' &&
-          eventTypeV2 &&
-          eventTypeV2 !== 'url_verification'
-
-        if (isLegacyCallback || isSchemaV2Event) {
-          const message = payload.event?.message
-          // 单聊/群聊：chat_id 常在 message 上（2.0）；旧版有时在 event.chat_id
-          const chatId = message?.chat_id || payload.event?.chat_id
-          const chatType =
-            message?.chat_type ||
-            payload.event?.chat_type ||
-            'group'
-
-          if (message && message.message_type === 'text' && chatId) {
-            try {
-              const content = JSON.parse(message.content || '{}')
-              const text = content.text || ''
-
-              if (text) {
-                const sender = payload.event?.sender
-                const msgCtx = {
-                  chatId,
-                  messageId: message.message_id,
-                  messageType: message.message_type,
-                  content: text,
-                  rawContent: message.content,
-                  chatType,
-                  senderId:
-                    sender?.sender_id?.user_id ||
-                    sender?.sender_id?.open_id ||
-                    '',
-                  rootId: message.root_id,
-                  createTime: message.create_time,
-                  shouldReply: true,
-                }
-
-                console.log(
-                  `📬 Webhook 文本消息 chat=${chatId} chatType=${chatType} len=${text.length}`
-                )
-                handleMessage(msgCtx).catch(err => {
-                  console.error('❌ 处理 Webhook 消息失败:', err.message)
-                })
-              }
-            } catch (err) {
-              console.error('❌ 解析 Webhook 消息失败:', err.message)
+          // URL verification (Schema 2.0: header.event_type='url_verification')
+          const eventTypeV2 = payload.header?.event_type
+          if (payload.schema === '2.0' && eventTypeV2 === 'url_verification') {
+            const ch = payload.event?.challenge ?? payload.challenge
+            if (ch) {
+              log('✓ Feishu URL verification (POST, schema 2.0)')
+              return sendJson({ challenge: ch })
             }
-          } else if (message && chatId) {
-            console.log(
-              `👂 收到非文本消息或缺 chat_id: type=${message.message_type} chatId=${chatId || 'none'}`
-            )
           }
 
-          // 飞书要求尽快返回；旧版 code=0，2.0 也兼容
-          return sendJson({ code: 0 })
-        }
+          // Event callback: compatible with legacy and Schema 2.0
+          const isLegacyCallback = payload.type === 'event_callback'
+          const isSchemaV2Event =
+            payload.schema === '2.0' &&
+            eventTypeV2 &&
+            eventTypeV2 !== 'url_verification'
 
-        console.warn(
-          '⚠ 未知的请求类型',
-          JSON.stringify({
+          if (isLegacyCallback || isSchemaV2Event) {
+            const message = payload.event?.message
+            const chatId = message?.chat_id || payload.event?.chat_id
+            const chatType = message?.chat_type || payload.event?.chat_type || 'group'
+
+            if (message && message.message_type === 'text' && chatId) {
+              try {
+                const content = JSON.parse(message.content || '{}')
+                const text = content.text || ''
+
+                if (text) {
+                  const sender = payload.event?.sender
+                  const msgCtx = {
+                    chatId,
+                    messageId: message.message_id,
+                    messageType: message.message_type,
+                    content: text,
+                    rawContent: message.content,
+                    chatType,
+                    senderId:
+                      sender?.sender_id?.user_id ||
+                      sender?.sender_id?.open_id ||
+                      '',
+                    rootId: message.root_id,
+                    createTime: message.create_time,
+                    shouldReply: true,
+                  }
+
+                  log(`📬 Webhook text message: chat=${chatId}, type=${chatType}, len=${text.length}`)
+                  handleMessage(msgCtx).catch(err => {
+                    logError(`Failed to process webhook message: ${err.message}`)
+                  })
+                }
+              } catch (err) {
+                logError(`Failed to parse webhook message: ${err.message}`)
+              }
+            } else if (message && chatId) {
+              log(`👂 Received non-text message or missing chat_id: type=${message.message_type}`)
+            }
+
+            // Feishu expects quick response
+            return sendJson({ code: 0 })
+          }
+
+          logWarn(`Unknown request type: ${JSON.stringify({
             type: payload.type,
             schema: payload.schema,
             event_type: eventTypeV2,
-            keys: Object.keys(payload),
-          })
-        )
-        return sendJson({ code: -1, msg: 'unknown type' })
-      } catch (error) {
-        console.error('❌ Webhook 处理异常:', error.message)
-        return res.type('application/json').status(500).json({ code: -1, msg: error.message })
-      }
-    })
+          })}`)
+          return sendJson({ code: -1, msg: 'unknown type' })
+        } catch (error) {
+          logError(`Webhook processing error: ${error.message}`)
+          return res.type('application/json').status(500).json({ code: -1, msg: error.message })
+        }
+      })
     }
 
-    // 启动 HTTP 服务器
+    // Start HTTP server
     const server = app.listen(config.webhookPort, () => {
-      console.log(`✅ HTTP 服务已启动（端口 ${config.webhookPort}）`)
+      log(`✅ HTTP server started (port ${config.webhookPort})`)
       if (config.transport === 'http' || config.transport === 'both') {
-        console.log(`   Webhook: http://localhost:${config.webhookPort}${config.webhookPath}`)
-        console.log(`\n📋 飞书「发送到开发者服务器」时配置上述 URL（公网/ngrok）`)
+        log(`   Webhook: http://localhost:${config.webhookPort}${config.webhookPath}`)
+        log(`\n📋 Configure this URL in Feishu (use public IP or ngrok for remote access)`)
       }
       if (config.transport === 'ws') {
-        console.log(`   仅健康检查: http://localhost:${config.webhookPort}/health`)
+        log(`   Health check: http://localhost:${config.webhookPort}/health`)
       }
     })
 
-    // 优雅关闭
+    // Graceful shutdown
     const shutdown = async () => {
-      console.log('\n📍 收到关闭信号，正在优雅退出...')
+      log('\n📍 Shutdown signal received, gracefully exiting...')
       server.close(async () => {
         await service.shutdown()
         process.exit(0)
@@ -323,12 +327,12 @@ async function start() {
     process.on('SIGINT', shutdown)
     process.on('SIGTERM', shutdown)
 
-    console.log('✅ Cursor Agent 服务已启动')
+    log('✅ Cursor Agent service started successfully')
   } catch (error) {
-    console.error('❌ 启动失败:', error.message)
+    logError(`Startup failed: ${error.message}`)
     process.exit(1)
   }
 }
 
-// 启动应用
+// Start the application
 start()

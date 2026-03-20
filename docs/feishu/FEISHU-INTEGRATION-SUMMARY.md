@@ -46,9 +46,9 @@
 
 **新增变量**：
 ```bash
-# 飞书应用凭证
-FEISHU_APP_ID=cli_a939794475b95cc2
-FEISHU_APP_SECRET=0LkfupHD6H4Z6LGhdR6fubB651nekida
+# 飞书应用凭证 - Get from https://open.feishu.cn/app
+FEISHU_APP_ID=cli_xxxxxxxxxxxxxxxxxxxx
+FEISHU_APP_SECRET=your_app_secret_here
 
 # 调试与日志
 DEBUG_FEISHU=

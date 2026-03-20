@@ -107,12 +107,12 @@ http://<你的服务器IP或域名>:5000/webhook/feishu
 ```bash
 # .env 文件中配置
 
-# Cursor Cloud Agent API Key
-CURSOR_API_KEY=crsr_316f79f99b7b78aa85beda323b440fc36dc638bd689d14646a91c7f46d9a4f43
+# Cursor Cloud Agent API Key - Get from https://cursor.com/dashboard?tab=cloud-agents
+CURSOR_API_KEY=your_cursor_api_key_here
 
-# 飞书应用凭证
-FEISHU_APP_ID=cli_a939794475b95cc2
-FEISHU_APP_SECRET=0LkfupHD6H4Z6LGhdR6fubB651nekida
+# 飞书应用凭证 - Get from https://open.feishu.cn/app
+FEISHU_APP_ID=cli_xxxxxxxxxxxxxxxxxxxx
+FEISHU_APP_SECRET=your_app_secret_here
 ```
 
 ### 可选变量

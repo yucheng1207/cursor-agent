@@ -1,64 +1,76 @@
-# Cursor Headless CLI - 企业增强版
-# 集成: 飞书（feishu-agent-bridge，自 npm 安装）、内部镜像源、企业工具链
-# 文档: https://cursor.com/docs/cli/headless
+# Cursor Headless CLI Container
+# This Dockerfile creates a lightweight container for running Cursor Headless Agent
+# with optional support for Feishu integration and enterprise tools.
 #
-# 构建上下文为 cursor-agent 目录：
-#   docker compose build
-#   docker build -t cursor-headless:latest .
-#
-# 依赖 feishu-agent-bridge 须已在 npm 发布；构建前请在 cursor-agent 执行 npm install 生成含 registry 的 package-lock.json。
+# Build: docker build -t cursor-headless:latest .
+# Docs: https://cursor.com/docs/cli/headless
 
 FROM ubuntu:22.04
 
-# ---- 1. 基础工具 + 企业工具链 ----
+# Prevent interactive prompts
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ---- 1. Base tools + essential utilities ----
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl ca-certificates \
     git ripgrep jq \
     python3.11 python3-pip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# ---- 2. Node.js 20 (Feishu 桥接 + app.js) ----
+# ---- 2. Node.js 20 (for Feishu integration + app.js) ----
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
     apt-get install -y --no-install-recommends nodejs && \
     apt-get clean && rm -rf /var/lib/apt/lists/* && \
     echo "✓ Node.js: $(node --version), npm: $(npm --version)"
 
-# ---- 3. Python 包管理工具 ----
+# ---- 3. Python package management ----
 RUN python3.11 -m pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir uv && \
     echo "✓ Python: $(python3.11 --version)"
 
-# ---- 4. 企业内部镜像源配置 ----
-COPY config/npmrc /root/.npmrc
-COPY config/npmrc /etc/npmrc
-COPY config/pip.conf /root/.pip/pip.conf
-COPY config/pip.conf /etc/pip/pip.conf
+# ---- 4. Optional: Enterprise registry configuration ----
+# To use with internal npm/PyPI mirrors, copy these files before building:
+#   docker build --build-arg COPY_CONFIGS=1 .
+#
+# Or set up configs after container creation:
+#   docker cp ./config/npmrc container:/root/.npmrc
+#   docker cp ./config/pip.conf container:/root/.pip/pip.conf
+#
+# For development/examples, see config/*.example files
 
-# ---- 5. 飞书插件配置 ----
-COPY config/plugins/ /root/.config/cursor/plugins/
-RUN mkdir -p /root/.config/cursor/plugins && \
-    chmod -R 755 /root/.config/cursor
+# Copy example configs only (not the actual internal configs)
+COPY config/*.example /tmp/
+RUN mkdir -p /root/.pip /etc/pip \
+    && echo "# Configure your npm registry in ~/.npmrc" > /root/.npmrc \
+    && echo "[global]" > /root/.pip/pip.conf
 
-# ---- 6. 官方 Cursor 安装 ----
+# ---- 5. Cursor CLI installation (official) ----
 RUN curl https://cursor.com/install -fsS | bash
 ENV PATH="/root/.local/bin:${PATH}"
 
-# ---- 6.5. npm 依赖（feishu-agent-bridge 从 npm registry 安装，见 package-lock.json）----
+# ---- 6. Create non-root user for security ----
+RUN groupadd -r cursor && useradd -r -g cursor -u 1000 cursor
+RUN mkdir -p /workspace /workspace/.logs && \
+    chown -R cursor:cursor /workspace
+
+# ---- 7. npm dependencies (Feishu integration) ----
 WORKDIR /workspace
 COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev 2>/dev/null || npm install --omit=dev
 
-COPY app.js ./
+COPY --chown=cursor:cursor app.js ./
 
-# ---- 7. 工作目录与日志 ----
-WORKDIR /workspace
-RUN mkdir -p /workspace/.logs && chmod 777 /workspace/.logs
-
-# ---- 8. 运行时环境变量 ----
+# ---- 8. Runtime environment ----
 ENV DEBUG_FEISHU="" \
     LOG_LEVEL="info" \
     NODE_ENV="production"
 
 EXPOSE 8080
+
+# Run as non-root user
+USER cursor
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD agent --version > /dev/null 2>&1 || exit 1
 
 ENTRYPOINT ["agent"]

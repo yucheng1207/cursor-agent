@@ -4,3 +4,7 @@
 node_modules/
 .npm-pack/
 .DS_Store
+
+# Internal configuration (contains internal URLs/mirrors)
+config/npmrc
+config/pip.conf

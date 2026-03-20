@@ -1,0 +1,7 @@
+# Example npm registry configuration
+# For internal/private npm registry, uncomment and configure:
+# registry=https://your-npm-registry.com/artifactory/api/npm/your-npm-repo/
+# strict-ssl=false
+
+# For public npm registry (default), leave empty or use:
+# registry=https://registry.npmjs.org/

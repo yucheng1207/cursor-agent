@@ -1,0 +1,8 @@
+[global]
+# Example PyPI mirror configuration
+# For internal/private PyPI registry, configure:
+# index-url = https://your-pypi-mirror.com/simple/
+# trusted-host = your-pypi-mirror.com
+
+# For public PyPI (default), leave commented or use:
+# index-url = https://pypi.org/simple/

@@ -78,11 +78,11 @@ CURSOR_API_KEY=sk-proj-xxx
 ```bash
 # 飞书应用 ID
 # 来源：https://open.feishu.cn/app 的应用详情页
-FEISHU_APP_ID=cli_a939794475b95cc2
+FEISHU_APP_ID=cli_xxxxxxxxxxxxxxxxxxxx
 
 # 飞书应用密钥
-# 保管好，不要泄露！
-FEISHU_APP_SECRET=0LkfupHD6H4Z6LGhdR6fubB651nekida
+# 注意：这是敏感信息，不要泄露或提交到版本库！
+FEISHU_APP_SECRET=your_app_secret_here
 
 # 飞书调试日志级别（可选）
 # 值：info / debug / warn / error
