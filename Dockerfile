@@ -45,13 +45,19 @@ RUN mkdir -p /root/.pip /etc/pip \
     && echo "[global]" > /root/.pip/pip.conf
 
 # ---- 5. Cursor CLI installation (official) ----
-RUN curl https://cursor.com/install -fsS | bash
-ENV PATH="/root/.local/bin:${PATH}"
+RUN curl https://cursor.com/install -fsS | bash && \
+    mkdir -p /opt/cursor-agent && \
+    cp -r /root/.local/share/cursor-agent/* /opt/cursor-agent/ && \
+    chmod -R 755 /opt/cursor-agent && \
+    rm /usr/local/bin/agent 2>/dev/null || true && \
+    ln -s /opt/cursor-agent/versions/*/cursor-agent /usr/local/bin/agent && \
+    chmod +x /usr/local/bin/agent
+ENV PATH="/usr/local/bin:${PATH}"
 
 # ---- 6. Create non-root user for security ----
-RUN groupadd -r cursor && useradd -r -g cursor -u 1000 cursor
-RUN mkdir -p /workspace /workspace/.logs && \
-    chown -R cursor:cursor /workspace
+RUN groupadd -r cursor && useradd -r -g cursor -u 1000 -d /home/cursor -m cursor
+RUN mkdir -p /home/cursor/.cursor /workspace /workspace/.logs && \
+    chown -R cursor:cursor /home/cursor /workspace
 
 # ---- 7. npm dependencies (Feishu integration) ----
 WORKDIR /workspace
@@ -73,4 +79,6 @@ USER cursor
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD agent --version > /dev/null 2>&1 || exit 1
 
-ENTRYPOINT ["agent"]
+ENTRYPOINT ["node"]
+CMD ["app.js"]
+

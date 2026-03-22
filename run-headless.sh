@@ -45,7 +45,7 @@ fi
 if [[ "$1" == "--daemon" || "$1" == "-d" ]]; then
   _ensure_image() {
     if $CONTAINER_CMD compose version &>/dev/null 2>&1; then
-      $CONTAINER_CMD compose build cursor-headless
+      $CONTAINER_CMD compose build --profile cli cursor-headless 2>/dev/null || $CONTAINER_CMD build -t cursor-headless:latest .
     else
       $CONTAINER_CMD build -t cursor-headless:latest .
     fi
@@ -150,13 +150,12 @@ ENV_ARGS=(-e CURSOR_API_KEY="$CURSOR_API_KEY")
 [[ -n "$HTTPS_PROXY" ]] && ENV_ARGS+=(-e HTTPS_PROXY="$HTTPS_PROXY")
 [[ -n "$NO_PROXY" ]] && ENV_ARGS+=(-e NO_PROXY="$NO_PROXY")
 
-# 优先 compose；若无 compose 插件则用 build + run（兼容仅装 Podman 未装 compose 的本机）
-if $CONTAINER_CMD compose version &>/dev/null 2>&1; then
-  $CONTAINER_CMD compose run --rm cursor-headless "${ARGS[@]}"
-else
-  $CONTAINER_CMD build -t cursor-headless . >/dev/null 2>&1 || true
-  $CONTAINER_CMD run --rm "${ENV_ARGS[@]}" \
-    -v "$(pwd):/workspace" \
-    -v "$(pwd)/.logs:/workspace/.logs" \
-    cursor-headless:latest "${ARGS[@]}"
+# 优先用本地构建的镜像运行（避免 compose profile 问题）
+if ! $CONTAINER_CMD image exists cursor-headless:latest 2>/dev/null; then
+  $CONTAINER_CMD build -t cursor-headless:latest . >/dev/null 2>&1 || true
 fi
+$CONTAINER_CMD run --rm "${ENV_ARGS[@]}" \
+  -v "$(pwd):/workspace" \
+  -v "$(pwd)/.logs:/workspace/.logs" \
+  --entrypoint agent \
+  cursor-headless:latest "${ARGS[@]}"
