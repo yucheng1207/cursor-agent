@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # 便捷脚本：用当前目录作为 workspace 跑 Cursor Headless
+#
+# ⚠️  建议使用 npm 命令（更易维护）：
+#    npm run cursor "你的提示语"
+#    npm run cursor:daemon
+#    npm run cursor:exec "任务"
+#
+# 本脚本用法（传统）:
 # 用法: ./run-headless.sh "你的 prompt"
 # 常驻模式: ./run-headless.sh --daemon 启动容器，./run-headless.sh --exec "prompt" 在容器内执行，./run-headless.sh --stop-daemon 停止并删除容器
 # 可选: CURSOR_FORCE=1 允许改文件；默认只读 (--mode ask)
 # 本机优先用 Podman，未安装时用 Docker；远程部署直接用 docker compose 即可。
-#
-# 企业功能：支持飞书集成
-# 使用前: cp .env.example .env 并填入 CURSOR_API_KEY 和可选的飞书配置
 
 set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

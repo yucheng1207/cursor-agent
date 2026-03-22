@@ -53,7 +53,49 @@ docker compose run --rm cursor-headless -p --trust --force "为所有函数添�
 
 ## 使用方式
 
-### 方式一：docker compose（推荐）
+### 方式一：npm 命令（推荐 - 新）
+
+#### 单次分析
+
+```bash
+npm run cursor "你的提示语"
+npm run cursor "What does this project do?"
+
+# 允许文件修改
+CURSOR_FORCE=1 npm run cursor "为所有函数添加文档字符串"
+```
+
+#### 常驻容器（多个任务）
+
+```bash
+# 启动
+npm run cursor:daemon
+
+# 执行任务
+npm run cursor:exec "任务1"
+npm run cursor:exec "任务2"
+
+# 停止
+npm run cursor:stop
+```
+
+#### 飞书机器人
+
+```bash
+# 启动飞书机器人服务
+npm run feishu-bot
+
+# 查看日志
+npm run feishu-bot:logs
+
+# 查看状态
+npm run feishu-bot:status
+
+# 停止服务
+npm run feishu-bot:stop
+```
+
+### 方式二：docker compose（传统）
 
 ```bash
 # 只读分析
@@ -61,9 +103,12 @@ docker compose run --rm cursor-headless -p --trust "你的提示语"
 
 # 允许文件修改
 docker compose run --rm cursor-headless -p --trust --force "你的修改任务"
+
+# 启动飞书机器人
+docker compose up -d feishu-bot
 ```
 
-### 方式二：便捷脚本
+### 方式三：便捷脚本
 
 ```bash
 chmod +x run-headless.sh
@@ -71,7 +116,7 @@ chmod +x run-headless.sh
 CURSOR_FORCE=1 ./run-headless.sh "你的任务"   # 写入权限
 ```
 
-### 方式三：docker run
+### 方式四：docker run
 
 ```bash
 docker run --rm \
@@ -81,7 +126,9 @@ docker run --rm \
   -p --force "你的提示语"
 ```
 
-### 常用选项
+### 常用选项和环境变量
+
+#### Cursor CLI 选项
 
 | 选项 | 说明 |
 |------|------|
@@ -90,50 +137,84 @@ docker run --rm \
 | `--mode ask` | 只读模式（仅分析） |
 | `--output-format json` | 结构化 JSON 输出 |
 
+#### npm 脚本环境变量
+
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `CURSOR_API_KEY` | **必需**：Cursor Cloud Agent API Key | - |
+| `CURSOR_FORCE` | 允许修改文件 | 未设置（只读模式） |
+| `LOG_LEVEL` | 日志级别 | `info` |
+| `FEISHU_APP_ID` | 飞书应用 ID（可选） | - |
+| `FEISHU_APP_SECRET` | 飞书应用密钥（可选） | - |
+| `FEISHU_TRANSPORT` | 飞书传输模式 | `ws`（WebSocket） |
+
 ---
 
 ## 飞书集成
 
-### 设置飞书机器人
+### 快速开始
 
 ```bash
 # 1. 配置环境
 cp .env.example .env
-# 编辑 .env：从 https://open.feishu.cn/app 获取 FEISHU_APP_ID 和 FEISHU_APP_SECRET
 
-# 2. 安装依赖
+# 2. 编辑 .env 填入必需的凭证
+#    - CURSOR_API_KEY: 从 https://cursor.com/dashboard?tab=cloud-agents 获取
+#    - FEISHU_APP_ID: 从 https://open.feishu.cn/app 获取
+#    - FEISHU_APP_SECRET: 从飞书应用设置获取
+
+# 3. 安装依赖
 npm install
 
-# 3. 启动飞书机器人服务
-docker compose up -d feishu-bot
-
-# 4. 查看日志
-docker compose logs -f feishu-bot
+# 4. 启动飞书机器人
+npm run feishu-bot
 ```
 
-### 在飞书中配置
+### 设置飞书应用
 
 1. 前往 [飞书开放平台](https://open.feishu.cn/app)
 2. 创建或选择你的机器人应用
-3. 设置 Webhook URL：`http://<你的服务器>:8080/webhook/feishu`（HTTP 模式）
-   - 或选择"使用长连接"（WebSocket 模式）
-4. 订阅 `im.message.receive_v1` 事件
-5. 保存并启用
+3. 获取应用 ID 和密钥，填入 `.env` 文件
+4. 在飞书设置中配置 Webhook 或选择长连接模式
+5. 订阅 `im.message.receive_v1` 事件
+6. 启动服务：`npm run feishu-bot`
 
-### 使用
+### 使用飞书机器人
 
 在飞书中提及机器人：
 ```
 @cursor-bot 分析这段代码的性能问题
 ```
 
-**可选：设置传输模式**（添加到 `.env`）：
+### 飞书管理命令
+
 ```bash
-FEISHU_TRANSPORT=ws    # WebSocket（默认，无需公网 Webhook）
-FEISHU_TRANSPORT=http  # HTTP 模式（需要公网 Webhook URL）
+# 启动飞书机器人
+npm run feishu-bot
+
+# 查看实时日志
+npm run feishu-bot:logs
+
+# 查看服务状态
+npm run feishu-bot:status
+
+# 停止飞书机器人
+npm run feishu-bot:stop
 ```
 
-详细设置请参考 [飞书集成指南](./docs/feishu/FEISHU-INTEGRATION.md)。
+### 传输模式（可选）
+
+在 `.env` 中设置：
+```bash
+# WebSocket 模式（默认，无需公网 Webhook）
+FEISHU_TRANSPORT=ws
+
+# HTTP 模式（需要公网 Webhook URL）
+FEISHU_TRANSPORT=http
+
+# 双模式（避免重复订阅事件）
+FEISHU_TRANSPORT=both
+```
 
 ---
 
@@ -146,14 +227,14 @@ FEISHU_TRANSPORT=http  # HTTP 模式（需要公网 Webhook URL）
 CURSOR_API_KEY=your_cursor_api_key_here
 ```
 
-### 可选：飞书
+### 可选：飞书集成
 
 ```bash
 # 从 https://open.feishu.cn/app 获取
 FEISHU_APP_ID=cli_xxxxxxxxxxxxxxxxxxxx
 FEISHU_APP_SECRET=your_app_secret_here
 
-# 传输模式：ws（默认）或 http
+# 传输模式：ws（默认，无需 Webhook）或 http（需要公网 URL）
 FEISHU_TRANSPORT=ws
 
 # 调试日志
@@ -161,12 +242,22 @@ DEBUG_FEISHU=
 LOG_LEVEL=info
 ```
 
-### 可选：代理
+### 可选：代理配置
 
 ```bash
 HTTP_PROXY=http://proxy.company.com:8080
 HTTPS_PROXY=http://proxy.company.com:8080
-NO_PROXY=localhost,127.0.0.1
+NO_PROXY=localhost,127.0.0.1,*.company.com
+```
+
+### 可选：自定义设置
+
+```bash
+# Webhook 端口（默认 8080）
+WEBHOOK_PORT=8080
+
+# Cursor 执行超时时间（毫秒，默认 300000）
+CURSOR_TIMEOUT=300000
 ```
 
 ---

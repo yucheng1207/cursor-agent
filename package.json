@@ -6,7 +6,15 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch app.js"
+    "dev": "node --watch app.js",
+    "cursor": "bash scripts/cursor-headless.sh",
+    "cursor:daemon": "bash scripts/cursor-headless.sh --daemon",
+    "cursor:exec": "bash scripts/cursor-headless.sh --exec",
+    "cursor:stop": "bash scripts/cursor-headless.sh --stop",
+    "feishu-bot": "bash scripts/feishu-bot.sh",
+    "feishu-bot:stop": "bash scripts/feishu-bot.sh --stop",
+    "feishu-bot:logs": "bash scripts/feishu-bot.sh --logs",
+    "feishu-bot:status": "bash scripts/feishu-bot.sh --status"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
