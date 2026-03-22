@@ -108,12 +108,19 @@ docker compose run --rm cursor-headless -p --trust --force "你的修改任务"
 docker compose up -d feishu-bot
 ```
 
-### 方式三：便捷脚本
+### 方式三：直接调用脚本（传统）
 
 ```bash
-chmod +x run-headless.sh
-./run-headless.sh "你的提示语"                  # 只读模式
-CURSOR_FORCE=1 ./run-headless.sh "你的任务"   # 写入权限
+# 单次分析
+bash scripts/cursor-headless.sh "你的提示语"
+
+# 允许文件修改
+CURSOR_FORCE=1 bash scripts/cursor-headless.sh "你的任务"
+
+# 常驻容器
+bash scripts/cursor-headless.sh --daemon
+bash scripts/cursor-headless.sh --exec "任务"
+bash scripts/cursor-headless.sh --stop
 ```
 
 ### 方式四：docker run
